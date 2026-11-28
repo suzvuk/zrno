@@ -90,6 +90,9 @@ Film adds the colours of a film stock to the photo, with optional effects on
 top. The live view shows the colours while you shoot. The effects are added
 after the shot. Most effects can be set to Off, Low, Mid or High.
 
+<details>
+<summary>Settings</summary>
+
 | Setting | What it does |
 | --- | --- |
 | LUT | Selects the film look. There are 16, for example Portra 400, Velvia 50 and Tri-X 400. |
@@ -104,11 +107,16 @@ after the shot. Most effects can be set to Off, Low, Mid or High.
 | Dust & scratches | Adds specks, hairs and fine scratches, like an old print. |
 | Date stamp | Prints the date or your own text in a corner, in orange digits. |
 
+</details>
+
 ### ZrnoBoy
 
 ZrnoBoy turns the photo into a 4-colour pixel picture inside a frame, in the
 style of the pocket console cameras of the late 90s. The live view shows the
 result while you shoot.
+
+<details>
+<summary>Settings</summary>
 
 | Setting | What it does |
 | --- | --- |
@@ -120,11 +128,16 @@ result while you shoot.
 | Edges | Sets how strongly outlines are drawn. |
 | Dither | Mixes the 4 colours in dot patterns to show more shades. When it is off, the shades are flat. |
 
+</details>
+
 ### Print
 
 Print makes the photo look like a risograph print, made with 2 or 3 bright
 inks on paper. The inks sit slightly out of line, and the print has small
 flaws like a real one. The live view shows a preview of the print.
+
+<details>
+<summary>Settings</summary>
 
 | Setting | What it does |
 | --- | --- |
@@ -137,11 +150,16 @@ flaws like a real one. The live view shows a preview of the print.
 | Print flaws | Adds streaks, specks and missing dots. |
 | Paper | Selects the paper colour. |
 
+</details>
+
 ### Grade
 
 Grade lets you adjust the colours of the photo yourself. The live view shows
 the changes, and photos save as fast as normal. Most settings go from −5 to
 +5.
+
+<details>
+<summary>Settings</summary>
 
 | Setting | What it does |
 | --- | --- |
@@ -160,12 +178,17 @@ the changes, and photos save as fast as normal. Most settings go from −5 to
 | Sharpening | Makes edges softer or crisper. |
 | Reset grade | Returns the selected grade to neutral. |
 
+</details>
+
 ### Glitch
 
 Glitch breaks the photo the way digital pictures break. **Mode** chooses
 how, and the rows below it belong to that mode. The indicator on the
 shooting screen shows the mode. The glitch is added after the shot, so the
 live view shows the normal picture.
+
+<details>
+<summary>Modes and their settings</summary>
 
 | Mode | What it does | Its settings |
 | --- | --- | --- |
@@ -175,12 +198,17 @@ live view shows the normal picture.
 | Split | Slides the colour off the picture, so edges get coloured fringes. | Amount and Direction. |
 | Blocks | Breaks the photo like a damaged JPEG file. From a few spots on, the rest of the picture slips sideways in blocks and changes colour. | Amount, Size of the blocks and Colour. |
 
+</details>
+
 ### VHS
 
 VHS turns the photo into a frame of a home video tape played on a VCR. The
 picture becomes soft, the colours smear sideways, and noise runs along the
 lines. A worn tape adds white specks, a wobble and a tracking band. The
 look is added after the shot, so the live view shows the normal picture.
+
+<details>
+<summary>Settings</summary>
 
 | Setting | What it does |
 | --- | --- |
@@ -189,6 +217,8 @@ look is added after the shot, so the live view shows the normal picture.
 | Colour | Selects the colour of the tape: Natural, Warm or Faded. |
 | Display | Records the date of the shot into the picture, as a camcorder does, with or without the time. It can also show the VCR's PLAY. |
 | Date style | Writes the date the American way (`NOV. 12 2026` or `NOV 12.26`) or the European way (`12.11.2026`). |
+
+</details>
 
 ### Settings
 
