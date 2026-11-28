@@ -69,7 +69,7 @@
     "CHDK/FILM/STAGE.TXT": "d1f7712517eb650a3371d6a70be2f38adb6f14e0f3e7e7d23a1d06da9e49bb57",
     "CHDK/SCRIPTS/FILMDIAG.LUA": "1bb8a3cc45292cb0cf4ae7bb334c407dd03d41a96cd62d907a5be60c131b5c4b"
   },
-  "version": "0.9.0",
+  "version": "0.10.0",
   "previous_boot_sha256": [
     "0ad839b6859799359633697894b95de67189db862e6e7115f8409d9f9a4e33d1",
     "d459a2930b38d87eb644e64b903f7ac857914bd20c13fccbe681427075a67958",
@@ -106,5 +106,5 @@
     "CHDK/FILM/ENABLE.TXT",
     "CHDK/FILM/PIPEMON.TXT"
   ],
-  "firmware_build_version": "0.9.0"
+  "firmware_build_version": "0.10.0"
 }
