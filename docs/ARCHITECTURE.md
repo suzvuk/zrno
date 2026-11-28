@@ -11,7 +11,7 @@ G12 on firmware **1.00G**.
 
 1. **Route** (`film_queue.c`).
    With Processing On, a shot is taken in P, Tv, Av, M or Auto, single shot,
-   4:3, size L, M1, M2 or S and My Colors Off (ZrnoBoy, Sort and VHS take
+   4:3, size L, M1, M2 or S and My Colors Off (ZrnoBoy, Glitch and VHS take
    any My Colors). Otherwise the indicator shows why it is paused. Scripted shots
    never take the route. Grade never does either: it is only the colour table (step 4).
 2. **Sensor backup** (`film_raw.c`). At CHDK's RAW hook the shot is latched,
@@ -51,8 +51,8 @@ G12 on firmware **1.00G**.
    effects in place, in this order: toy lens, halation, vignette, light
    leaks, dust and date stamp (one pass over the rows), then soft focus,
    Bloom and grain. ZrnoBoy (`film_gboy.c`) and Print (`film_riso.c`)
-   replace the whole frame instead, Sort (`film_sort.c`) sorts its pixels
-   in place, and VHS (`film_vhs.c`) takes the frame down to a 640 × 480
+   replace the whole frame instead, Glitch (`film_glitch.c`, and
+   `film_sort.c` for its Sort mode) breaks it in place, and VHS (`film_vhs.c`) takes the frame down to a 640 × 480
    tape and draws it back. The frame still has the scene's
    colours, so the effects work on it before the look. Canon then applies
    the look's table and encodes the JPEG and its thumbnail as usual. Each shot leaves a line in
@@ -79,7 +79,7 @@ white balance from its `.SET`.
 | `film_gboy.c`, `film_gbui.c` | ZrnoBoy, the engine switch, the ZrnoLive task |
 | `film_riso.c`, `film_rsui.c` | Print |
 | `film_grade.c`, `film_grui.c` | Grade |
-| `film_sort.c`, `film_soui.c` | Sort |
+| `film_glitch.c`, `film_sort.c`, `film_glui.c` | Glitch |
 | `film_vhs.c`, `film_vhui.c` | VHS |
 | `film_redev.c` | Re-develop (a CHDK module) |
 

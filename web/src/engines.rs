@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! The camera's other engines on a developed frame: ZrnoBoy
-//! (`film_gboy.c`), Print (`film_riso.c`), Grade (`film_grade.c`), Sort
-//! (`film_sort.c`) and VHS (`film_vhs.c`), the kernels unchanged. The calls follow the camera's own (`film_gbui.c`
+//! (`film_gboy.c`), Print (`film_riso.c`), Grade (`film_grade.c`), Glitch
+//! (`film_glitch.c`, its Sort mode `film_sort.c`) and VHS (`film_vhs.c`), the kernels unchanged. The calls follow the camera's own (`film_gbui.c`
 //! `film_gbui_render`, `film_rsui.c`). Grade builds the DIGIC colour table
 //! the camera installs; Canon's develop applies it in hardware, so it is
 //! applied here as `tools/acceptance.py` `digic_grade` emulates it.
@@ -20,10 +20,10 @@ pub struct GboySettings(pub [u8; 7]);
 #[derive(Clone, Copy, Default)]
 pub struct RisoSettings(pub [u8; 9]);
 
-/// `film_sort_settings`: direction, key, range, amount, length.
+/// `film_glitch_settings`: the mode, then every mode's rows (`film_glitch.h`).
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
-pub struct SortSettings(pub [u8; 5]);
+pub struct GlitchSettings(pub [u8; 18]);
 
 /// `film_vhs_settings`: tape, speed, colour, display, date style.
 #[repr(C)]
@@ -106,15 +106,12 @@ extern "C" {
     fn film_grade_min(field: u32) -> i32;
     fn film_grade_max(field: u32) -> i32;
     fn film_grade_table(s: *const GradeSettings, table: *mut u32);
-    fn film_sort_valid(s: *const SortSettings) -> i32;
-    fn film_sort_work_size(width: u32, height: u32) -> usize;
-    fn film_sort_render(frame: *mut u8, width: u32, height: u32, stride: u32, s: *const SortSettings, seed: u32,
-                        work: *mut c_void, work_bytes: usize, progress: Progress) -> i32;
-    fn film_sort_direction_name(v: u32) -> *const u8;
-    fn film_sort_key_name(v: u32) -> *const u8;
-    fn film_sort_range_name(v: u32) -> *const u8;
-    fn film_sort_amount_name(v: u32) -> *const u8;
-    fn film_sort_length_name(v: u32) -> *const u8;
+    fn film_glitch_valid(s: *const GlitchSettings) -> i32;
+    fn film_glitch_work_size(width: u32, height: u32) -> usize;
+    fn film_glitch_render(frame: *mut u8, width: u32, height: u32, stride: u32, s: *const GlitchSettings, seed: u32,
+                          work: *mut c_void, work_bytes: usize, progress: Progress) -> i32;
+    fn film_glitch_values(field: u32) -> u32;
+    fn film_glitch_value_name(field: u32, v: u32) -> *const u8;
     fn film_vhs_valid(s: *const VhsSettings) -> i32;
     fn film_vhs_work_size() -> usize;
     fn film_vhs_render(frame: *mut u8, width: u32, height: u32, stride: u32, s: *const VhsSettings, date: *const VhsDate,
@@ -172,17 +169,17 @@ pub fn print(image: &mut [u8], width: usize, height: usize, data: &[u8], s: &Ris
     }
 }
 
-/// Sort over a signed UYVY frame, in place. Returns -13 for settings out
-/// of range, or the kernel's result.
-pub fn sort(image: &mut [u8], width: usize, height: usize, s: &SortSettings, seed: u32) -> i32 {
+/// Glitch over a signed UYVY frame, in place, in the settings' mode.
+/// Returns -13 for settings out of range, or the kernel's result.
+pub fn glitch(image: &mut [u8], width: usize, height: usize, s: &GlitchSettings, seed: u32) -> i32 {
     unsafe {
-        if film_sort_valid(s) == 0 {
+        if film_glitch_valid(s) == 0 {
             return -13;
         }
-        let bytes = film_sort_work_size(width as u32, height as u32);
+        let bytes = film_glitch_work_size(width as u32, height as u32);
         let mut work = vec![0u32; bytes / 4 + 1];
-        film_sort_render(image.as_mut_ptr(), width as u32, height as u32, (width * 2) as u32, s,
-                         seed ^ 0x5bd1_e995, work.as_mut_ptr() as *mut c_void, bytes, None)
+        film_glitch_render(image.as_mut_ptr(), width as u32, height as u32, (width * 2) as u32, s,
+                           seed ^ 0x5bd1_e995, work.as_mut_ptr() as *mut c_void, bytes, None)
     }
 }
 
@@ -313,15 +310,15 @@ pub fn names_json() -> String {
     unsafe {
         let variants: Vec<String> = (0..7).map(|st| list(film_riso_variants(st), |v| film_riso_variant_name(st, v))).collect();
         let range: Vec<String> = (0..40).map(|f| format!("[{},{}]", film_grade_min(f), film_grade_max(f))).collect();
+        let glitch: Vec<String> = (0..18).map(|f| list(film_glitch_values(f), |v| film_glitch_value_name(f, v))).collect();
         format!(
-            "{{\"palettes\":{},\"frames\":{},\"styles\":{},\"variants\":[{}],\"inks\":{},\"separation\":{},\"screen\":{},\"noise\":{},\"register\":{},\"flaws\":{},\"paper\":{},\"hues\":{},\"monos\":{},\"gradeRange\":[{}],\"sortDirections\":{},\"sortKeys\":{},\"sortRanges\":{},\"sortAmounts\":{},\"sortLengths\":{},\"vhsTapes\":{},\"vhsSpeeds\":{},\"vhsColours\":{},\"vhsDisplays\":{},\"vhsStyles\":{}}}",
+            "{{\"palettes\":{},\"frames\":{},\"styles\":{},\"variants\":[{}],\"inks\":{},\"separation\":{},\"screen\":{},\"noise\":{},\"register\":{},\"flaws\":{},\"paper\":{},\"hues\":{},\"monos\":{},\"gradeRange\":[{}],\"glitch\":[{}],\"vhsTapes\":{},\"vhsSpeeds\":{},\"vhsColours\":{},\"vhsDisplays\":{},\"vhsStyles\":{}}}",
             list(10, |v| film_gboy_palette_name(v)), list(11, |v| film_gboy_frame_name(v)), list(7, |v| film_riso_style_name(v)),
             variants.join(","), list(7, |v| film_riso_inks_name(v)), list(2, |v| film_riso_separation_name(v)),
             list(2, |v| film_riso_screen_name(v)), list(5, |v| film_riso_noise_name(v)), list(4, |v| film_riso_register_name(v)),
             list(4, |v| film_riso_flaws_name(v)), list(3, |v| film_riso_paper_name(v)), list(8, |v| film_grade_hue_name(v)),
             list(7, |v| film_grade_mono_name(v)), range.join(","),
-            list(4, |v| film_sort_direction_name(v)), list(3, |v| film_sort_key_name(v)), list(4, |v| film_sort_range_name(v)),
-            list(4, |v| film_sort_amount_name(v)), list(4, |v| film_sort_length_name(v)),
+            glitch.join(","),
             list(3, |v| film_vhs_tape_name(v)), list(3, |v| film_vhs_speed_name(v)), list(3, |v| film_vhs_colour_name(v)),
             list(5, |v| film_vhs_display_name(v)), list(3, |v| film_vhs_style_name(v)))
     }

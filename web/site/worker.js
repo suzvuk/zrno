@@ -67,7 +67,7 @@ async function loadPrint() {
   printLoaded = true;
 }
 
-// ZrnoBoy (1), Print (2), Grade (3), Sort (4) or VHS (5) over the developed frame.
+// ZrnoBoy (1), Print (2), Grade (3), Glitch (4) or VHS (5) over the developed frame.
 async function renderEngine(m) {
   if (m.engine === 2) await loadPrint();
   const bytes = m.engine === 3 ? new Uint8Array(Int8Array.from(m.values).buffer) : Uint8Array.from(m.values);

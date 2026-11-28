@@ -11,8 +11,8 @@ static int gboy;
 int film_gboy_engine(void){return gboy;}
 static int grade;
 int film_grade_engine(void){return grade;}
-static int sort;
-int film_sort_engine(void){return sort;}
+static int glitch;
+int film_glitch_engine(void){return glitch;}
 static int vhs;
 int film_vhs_engine(void){return vhs;}
 static int ticks,init_calls,polls,latched,close_fd,close_rc,closes;
@@ -54,8 +54,8 @@ int main(void){
  for(colors=1;colors<=11;colors++){assert(film_route_reason()==FILM_ROUTE_COLORS);film_capture_latch();assert(!latched);}
  /* ZrnoBoy uses only the luma: any My Colors preset takes the route. */
  gboy=1;for(colors=1;colors<=11;colors++){assert(film_route_reason()==FILM_ROUTE_READY);film_capture_latch();assert(latched);}gboy=0;colors=11;
- /* Sort only moves pixels: any My Colors preset colours them after. */
- sort=1;for(colors=1;colors<=11;colors++){assert(film_route_reason()==FILM_ROUTE_READY);film_capture_latch();assert(latched);}sort=0;colors=11;
+ /* Glitch breaks the scene's own colours: any My Colors preset colours them after. */
+ glitch=1;for(colors=1;colors<=11;colors++){assert(film_route_reason()==FILM_ROUTE_READY);film_capture_latch();assert(latched);}glitch=0;colors=11;
  /* VHS makes its own colours: any My Colors preset takes the route. */
  vhs=1;for(colors=1;colors<=11;colors++){assert(film_route_reason()==FILM_ROUTE_READY);film_capture_latch();assert(latched);}vhs=0;colors=11;
  colors=0;assert(film_route_reason()==FILM_ROUTE_READY);

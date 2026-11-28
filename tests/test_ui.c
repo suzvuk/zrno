@@ -17,7 +17,8 @@ int film_gboy_engine(void){return gboy_engine==1;}
 int film_engine_alt(void){return gboy_engine!=0;}
 int film_grade_engine(void){return gboy_engine==3;}
 const char *film_grui_slot_name(void){return "Grade 2";}
-const char *film_gbui_engine_name(void){static const char *n[]={"Film","ZrnoBoy","Print","Grade"};return n[gboy_engine];}
+const char *film_gbui_engine_name(void){static const char *n[]={"Film","ZrnoBoy","Print","Grade","Glitch","VHS"};return n[gboy_engine];}
+const char *film_gbui_indicator_name(void){return gboy_engine==4?"Glitch: Drag":film_gbui_engine_name();}
 const char *film_gbui_stage_text(void){return gboy_engine==2?"Printing in 2 inks":"Dithering in 4 shades";}
 int film_gbui_live_draw(void (*card)(void)){assert(!card);gboy_live_calls++;return gboy_live;}
 int film_gbui_live_shown(void){return gboy_live;}
@@ -204,6 +205,12 @@ int main(void) {
  film_ui_raw_begin();film_ui_raw_stage(FILM_UI_STAGE_GBOY);
  assert(strstr(render(),"Print: ")&&strstr(drawn,"Printing in 2 inks")&&strstr(drawn,"Stage 2 of 3"));
  film_ui_result(FILM_UI_SAVED,0);now+=501;film_ui_tick();
+ /* Glitch: the indicator names its mode too; the developing panel the engine. */
+ now+=30000;gboy_engine=4;
+ assert(!strcmp(OSD(),"Glitch: Drag\n")&&!osd_code[0]);
+ film_ui_raw_begin();film_ui_raw_stage(FILM_UI_STAGE_GBOY);
+ assert(strstr(render(),"Glitch: ")&&!strstr(drawn,"Glitch: Drag"));
+ film_ui_result(FILM_UI_SAVED,0);now+=501;film_ui_tick();
  gboy_live=0;gboy_engine=0;film_ui_set_preset(0);film_ui_set_grain(0);
- puts("UI: themed animated film panel (menu font, theme palette while shown), bounded rectangle geometry, one overall bar (weighted stages, monotonic, never 100% before SAVED), stage counts, stage labels, persistence/expiry, menu hiding, power policy and the icon indicator (levels, paused reasons, placement, orange slot hold, the look's tab in every engine) passed");
+ puts("UI: themed animated film panel (menu font, theme palette while shown), bounded rectangle geometry, one overall bar (weighted stages, monotonic, never 100% before SAVED), stage counts, stage labels, persistence/expiry, menu hiding, power policy and the icon indicator (levels, paused reasons, placement, orange slot hold, the look's tab in every engine, Glitch's mode in its name) passed");
 }

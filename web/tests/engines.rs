@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! The other engines on a synthetic frame: they run, and a neutral grade's
 //! table, applied as Canon's develop would, leaves the frame nearly as it was.
-use zrno_wasm::engines::{self, Exposure, GboySettings, GradeSettings, RisoSettings, SortSettings, VhsDate, VhsSettings};
+use zrno_wasm::engines::{self, Exposure, GboySettings, GradeSettings, RisoSettings, GlitchSettings, VhsDate, VhsSettings};
 
 const W: usize = 3648;
 const H: usize = 2736;
@@ -69,10 +69,11 @@ fn print_renders() {
 }
 
 #[test]
-fn sort_renders() {
+fn glitch_renders() {
     let mut f = frame();
-    // Up: the frame's luma rises down each column, so the sort turns it over.
-    assert_eq!(engines::sort(&mut f, W, H, &SortSettings([3, 0, 3, 3, 3]), 1234), 0);
+    // Sort mode, Up: the frame's luma rises down each column, so the sort turns it over.
+    let mut sort = GlitchSettings([0, 3, 0, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 2, 0]);
+    assert_eq!(engines::glitch(&mut f, W, H, &sort, 1234), 0);
     assert!(f != frame(), "Sort left the frame as it was");
     // Pairs are only moved: each column keeps its pairs.
     let (a, b) = (frame(), f);
@@ -80,8 +81,16 @@ fn sort_renders() {
         let col = |img: &[u8]| { let mut v: Vec<[u8; 4]> = (0..H).map(|y| { let i = (y * W + x) * 2; [img[i], img[i + 1], img[i + 2], img[i + 3]] }).collect(); v.sort(); v };
         assert!(col(&a) == col(&b), "column {x} lost or gained pairs");
     }
+    // Every other mode changes the frame.
+    for mode in 1..5u8 {
+        let mut g = frame();
+        sort.0[0] = mode;
+        assert_eq!(engines::glitch(&mut g, W, H, &sort, 99), 0);
+        assert!(g != frame(), "mode {mode} left the frame as it was");
+    }
     let mut g = frame();
-    assert_eq!(engines::sort(&mut g, W, H, &SortSettings([0, 9, 0, 0, 0]), 1), -13);
+    sort.0[7] = 3;
+    assert_eq!(engines::glitch(&mut g, W, H, &sort, 1), -13);
 }
 
 #[test]
@@ -101,6 +110,6 @@ fn names_are_json() {
     let j = engines::names_json();
     assert!(j.starts_with("{\"palettes\":[\"Pea green\""), "{j}");
     assert!(j.contains("\"Light leak\"") && j.contains("\"Text mode\"") && j.contains("\"4 Heavy\""), "{j}");
-    assert!(j.contains("\"sortKeys\":[\"Brightness\",\"Hue\",\"Saturation\"]") && j.contains("\"Edges\""), "{j}");
+    assert!(j.contains("\"glitch\":[[\"Sort\",\"Drag\",\"Bitcrush\",\"Split\",\"Blocks\"]") && j.contains("\"Brightness\",\"Hue\",\"Saturation\"") && j.contains("\"Diagonal\""), "{j}");
     assert!(j.contains("\"vhsSpeeds\":[\"SP\",\"LP\",\"EP\"]") && j.contains("\"Date + time\"") && j.contains("\"US short\""), "{j}");
 }

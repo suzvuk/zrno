@@ -20,7 +20,7 @@
 #include "film_gbui.h"
 #include "film_rsui.h"
 #include "film_grui.h"
-#include "film_soui.h"
+#include "film_glui.h"
 #include "film_vhui.h"
 #include "film_menu.h"
 #include "film_ui.h"
@@ -193,20 +193,21 @@ static CMenuItem film_grade_menu_items[] = {
     MENU_ITEM(0x51,LANG_MENU_BACK, MENUITEM_UP, 0, 0),
     {0}
 };
-/* The Sort engine's rows, after the same first four: which way the
- * streaks run, what they are sorted by, which tones are sorted, how many
- * and how far. Sort has no live picture: SET on its rows does nothing, as
- * on Film's effects, which are also added after the shot. */
-static CMenuItem film_sort_menu_items[] = {
+/* The Glitch engine's rows, after the same first four: Mode, then that
+ * mode's own rows (Mode is the fifth row in each, so the cursor stays on it
+ * when it switches the list). Glitch has no live picture: SET on its rows
+ * does nothing, as on Film's effects, which are also added after the shot. */
+static CMenuItem film_glitch_sort_items[] = {
     MENU_ITEM(0x28,"Re-develop photo", MENUITEM_PROC, module_run, "redev.flt"),
     MENU_ITEM(0x5f,"Processing", MENUITEM_ENUM, film_lut_menu_processing, 0),
     MENU_ITEM(0x5f,"Look", MENUITEM_ENUM, film_lut_menu_look, 0),
     MENU_ITEM(0x5f,"Engine", MENUITEM_ENUM, film_gbui_menu_engine, 0),
-    MENU_ITEM(0x5f,"Direction", MENUITEM_ENUM, film_soui_menu_direction, 0),
-    MENU_ITEM(0x5f,"Sort by", MENUITEM_ENUM, film_soui_menu_key, 0),
-    MENU_ITEM(0x5f,"Range", MENUITEM_ENUM, film_soui_menu_range, 0),
-    MENU_ITEM(0x5f,"Amount", MENUITEM_ENUM, film_soui_menu_amount, 0),
-    MENU_ITEM(0x5f,"Length", MENUITEM_ENUM, film_soui_menu_length, 0),
+    MENU_ITEM(0x5f,"Mode", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_MODE),
+    MENU_ITEM(0x5f,"Direction", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_SORT_DIRECTION),
+    MENU_ITEM(0x5f,"Sort by", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_SORT_KEY),
+    MENU_ITEM(0x5f,"Range", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_SORT_RANGE),
+    MENU_ITEM(0x5f,"Amount", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_SORT_AMOUNT),
+    MENU_ITEM(0x5f,"Length", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_SORT_LENGTH),
     MENU_ITEM(0x28,"Save as new look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_SAVE),
     MENU_ITEM(0x28,"Update look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_UPDATE),
     MENU_ITEM(0x28,"Rename look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_RENAME),
@@ -215,9 +216,84 @@ static CMenuItem film_sort_menu_items[] = {
     MENU_ITEM(0x51,LANG_MENU_BACK, MENUITEM_UP, 0, 0),
     {0}
 };
+static CMenuItem film_glitch_drag_items[] = {
+    MENU_ITEM(0x28,"Re-develop photo", MENUITEM_PROC, module_run, "redev.flt"),
+    MENU_ITEM(0x5f,"Processing", MENUITEM_ENUM, film_lut_menu_processing, 0),
+    MENU_ITEM(0x5f,"Look", MENUITEM_ENUM, film_lut_menu_look, 0),
+    MENU_ITEM(0x5f,"Engine", MENUITEM_ENUM, film_gbui_menu_engine, 0),
+    MENU_ITEM(0x5f,"Mode", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_MODE),
+    MENU_ITEM(0x5f,"Direction", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_DRAG_DIRECTION),
+    MENU_ITEM(0x5f,"Bands", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_DRAG_BANDS),
+    MENU_ITEM(0x5f,"Length", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_DRAG_LENGTH),
+    MENU_ITEM(0x5f,"Start", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_DRAG_START),
+    MENU_ITEM(0x28,"Save as new look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_SAVE),
+    MENU_ITEM(0x28,"Update look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_UPDATE),
+    MENU_ITEM(0x28,"Rename look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_RENAME),
+    MENU_ITEM(0x28,"Delete look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_DELETE),
+    MENU_ITEM(0x28,"Settings", MENUITEM_SUBMENU, &film_settings_menu, 0),
+    MENU_ITEM(0x51,LANG_MENU_BACK, MENUITEM_UP, 0, 0),
+    {0}
+};
+static CMenuItem film_glitch_crush_items[] = {
+    MENU_ITEM(0x28,"Re-develop photo", MENUITEM_PROC, module_run, "redev.flt"),
+    MENU_ITEM(0x5f,"Processing", MENUITEM_ENUM, film_lut_menu_processing, 0),
+    MENU_ITEM(0x5f,"Look", MENUITEM_ENUM, film_lut_menu_look, 0),
+    MENU_ITEM(0x5f,"Engine", MENUITEM_ENUM, film_gbui_menu_engine, 0),
+    MENU_ITEM(0x5f,"Mode", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_MODE),
+    MENU_ITEM(0x5f,"Levels", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_CRUSH_LEVELS),
+    MENU_ITEM(0x5f,"Colour", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_CRUSH_COLOUR),
+    MENU_ITEM(0x5f,"Wrap", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_CRUSH_WRAP),
+    MENU_ITEM(0x28,"Save as new look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_SAVE),
+    MENU_ITEM(0x28,"Update look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_UPDATE),
+    MENU_ITEM(0x28,"Rename look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_RENAME),
+    MENU_ITEM(0x28,"Delete look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_DELETE),
+    MENU_ITEM(0x28,"Settings", MENUITEM_SUBMENU, &film_settings_menu, 0),
+    MENU_ITEM(0x51,LANG_MENU_BACK, MENUITEM_UP, 0, 0),
+    {0}
+};
+static CMenuItem film_glitch_split_items[] = {
+    MENU_ITEM(0x28,"Re-develop photo", MENUITEM_PROC, module_run, "redev.flt"),
+    MENU_ITEM(0x5f,"Processing", MENUITEM_ENUM, film_lut_menu_processing, 0),
+    MENU_ITEM(0x5f,"Look", MENUITEM_ENUM, film_lut_menu_look, 0),
+    MENU_ITEM(0x5f,"Engine", MENUITEM_ENUM, film_gbui_menu_engine, 0),
+    MENU_ITEM(0x5f,"Mode", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_MODE),
+    MENU_ITEM(0x5f,"Amount", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_SPLIT_AMOUNT),
+    MENU_ITEM(0x5f,"Direction", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_SPLIT_DIRECTION),
+    MENU_ITEM(0x28,"Save as new look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_SAVE),
+    MENU_ITEM(0x28,"Update look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_UPDATE),
+    MENU_ITEM(0x28,"Rename look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_RENAME),
+    MENU_ITEM(0x28,"Delete look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_DELETE),
+    MENU_ITEM(0x28,"Settings", MENUITEM_SUBMENU, &film_settings_menu, 0),
+    MENU_ITEM(0x51,LANG_MENU_BACK, MENUITEM_UP, 0, 0),
+    {0}
+};
+static CMenuItem film_glitch_blocks_items[] = {
+    MENU_ITEM(0x28,"Re-develop photo", MENUITEM_PROC, module_run, "redev.flt"),
+    MENU_ITEM(0x5f,"Processing", MENUITEM_ENUM, film_lut_menu_processing, 0),
+    MENU_ITEM(0x5f,"Look", MENUITEM_ENUM, film_lut_menu_look, 0),
+    MENU_ITEM(0x5f,"Engine", MENUITEM_ENUM, film_gbui_menu_engine, 0),
+    MENU_ITEM(0x5f,"Mode", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_MODE),
+    MENU_ITEM(0x5f,"Amount", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_BLOCK_AMOUNT),
+    MENU_ITEM(0x5f,"Size", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_BLOCK_SIZE),
+    MENU_ITEM(0x5f,"Colour", MENUITEM_ENUM, film_glui_menu_field, FILM_GLITCH_BLOCK_COLOUR),
+    MENU_ITEM(0x28,"Save as new look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_SAVE),
+    MENU_ITEM(0x28,"Update look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_UPDATE),
+    MENU_ITEM(0x28,"Rename look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_RENAME),
+    MENU_ITEM(0x28,"Delete look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_DELETE),
+    MENU_ITEM(0x28,"Settings", MENUITEM_SUBMENU, &film_settings_menu, 0),
+    MENU_ITEM(0x51,LANG_MENU_BACK, MENUITEM_UP, 0, 0),
+    {0}
+};
+static CMenuItem *glitch_rows(void)
+{
+    static CMenuItem *const by_mode[FILM_GLITCH_MODES] = {film_glitch_sort_items, film_glitch_drag_items, film_glitch_crush_items,
+                                                          film_glitch_split_items, film_glitch_blocks_items};
+    unsigned m = film_glui_mode();
+    return by_mode[m < FILM_GLITCH_MODES ? m : 0];
+}
 /* The VHS engine's rows, after the same first four: how worn the tape is,
  * its recording speed, its colour, the display and its date style. Added after the
- * shot, like Sort: SET on its rows does nothing. */
+ * shot, like Glitch: SET on its rows does nothing. */
 static CMenuItem film_vhs_menu_items[] = {
     MENU_ITEM(0x28,"Re-develop photo", MENUITEM_PROC, module_run, "redev.flt"),
     MENU_ITEM(0x5f,"Processing", MENUITEM_ENUM, film_lut_menu_processing, 0),
@@ -256,7 +332,7 @@ void film_menu_prepare(void)
     film_lut_look_disarm();
     preview_item = 0;               /* opened afresh: a preview left by another way out is over */
     film_lut_menu.menu = (film_gboy_engine() ? film_gboy_menu_items : film_riso_engine() ? riso_rows() :
-                          film_grade_engine() ? film_grade_menu_items : film_sort_engine() ? film_sort_menu_items :
+                          film_grade_engine() ? film_grade_menu_items : film_glitch_engine() ? glitch_rows() :
                           film_vhs_engine() ? film_vhs_menu_items : film_lut_menu_items) +
                          !camera_info.state.mode_play;
 }
@@ -1071,14 +1147,30 @@ static int row_art(const CMenuItem *m)
         {film_rsui_menu_paper, ART_PAPER}, {film_gbui_menu_live, ART_LIVE}, {film_rsui_menu_style, ART_STYLE},
         {film_rsui_menu_palette, ART_PALETTE},
         {film_grui_menu_slot, ART_GRADE}, {film_grui_menu_colour, ART_HUE}, {film_grui_menu_hsl, ART_HUE},
-        {film_soui_menu_direction, ART_DIRECTION}, {film_soui_menu_key, ART_SORTBY}, {film_soui_menu_range, ART_CURVE},
-        {film_soui_menu_amount, ART_CONTRAST}, {film_soui_menu_length, ART_LENGTH},
         {film_vhui_menu_tape, ART_TAPE}, {film_vhui_menu_speed, ART_RESOLUTION}, {film_vhui_menu_colour, ART_BALANCE},
         {film_vhui_menu_display, ART_STAMP_SHOWS}, {film_vhui_menu_style, ART_STAMP_TEXT}};
     static const int actions[] = {ART_SAVE, ART_UPDATE, ART_RENAME, ART_DELETE};   /* FILM_LOOK_* order */
     unsigned i;
     switch (m->type & MENUITEM_MASK) {
     case MENUITEM_ENUM:
+        if (m->value == (int *)film_glui_menu_field) {
+            /* Glitch's rows share one callback too. */
+            switch (m->arg) {
+            case FILM_GLITCH_MODE: return ART_STYLE;
+            case FILM_GLITCH_SORT_DIRECTION: case FILM_GLITCH_SPLIT_DIRECTION: case FILM_GLITCH_DRAG_DIRECTION: return ART_DIRECTION;
+            case FILM_GLITCH_SORT_KEY: return ART_SORTBY;
+            case FILM_GLITCH_SORT_RANGE: case FILM_GLITCH_CRUSH_WRAP: return ART_CURVE;
+            case FILM_GLITCH_SORT_AMOUNT: case FILM_GLITCH_BLOCK_AMOUNT: return ART_CONTRAST;
+            case FILM_GLITCH_SORT_LENGTH: case FILM_GLITCH_DRAG_LENGTH: return ART_LENGTH;
+            case FILM_GLITCH_BLOCK_SIZE: return ART_RESOLUTION;
+            case FILM_GLITCH_BLOCK_COLOUR: return ART_BALANCE;
+            case FILM_GLITCH_CRUSH_LEVELS: return ART_DITHER;
+            case FILM_GLITCH_CRUSH_COLOUR: return ART_SATURATION;
+            case FILM_GLITCH_SPLIT_AMOUNT: return ART_REGISTER;
+            case FILM_GLITCH_DRAG_BANDS: return ART_EDGES;
+            default: return ART_BRIGHTNESS;          /* Drag's start */
+            }
+        }
         if (m->value == (int *)film_grui_menu_field) {
             /* Grade's rows share one callback; the art follows the field. */
             switch (m->arg) {
@@ -1334,7 +1426,7 @@ static int preview_row(const CMenuItem *m)
  * the engine (the Look row too, as a look may switch the engine). */
 static int item_gboy(const CMenuItem *m)
 {
-    return m && film_engine_alt() && !film_grade_engine() && !film_sort_engine() && !film_vhs_engine();
+    return m && film_engine_alt() && !film_grade_engine() && !film_glitch_engine() && !film_vhs_engine();
 }
 
 gui_handler filmPreviewGuiHandler = { GUI_MODE_MENU, preview_draw, preview_kbd, preview_close, 0, 0 };
@@ -1371,7 +1463,7 @@ int film_menu_draw(const CMenu *menu, int *top, int curr, int full)
     int top0 = TOP + (SCREEN_H - TOP - 4 - rows * rh) / 2;     /* centre the rows that fit */
     int composed;
     int indent = 0;
-    if ((film_gbui_engine_changed() | film_rsui_style_changed()) && menu == &film_lut_menu) {
+    if ((film_gbui_engine_changed() | film_rsui_style_changed() | film_glui_mode_changed()) && menu == &film_lut_menu) {
         /* Engine or Style changed: those rows, the cursor still on the row. */
         film_menu_prepare();
         items = menu->menu;

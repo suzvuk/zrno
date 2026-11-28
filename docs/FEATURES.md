@@ -21,7 +21,7 @@ sensor backup is kept in `A/FGRAW` for Re-develop.
 
 **Engine** picks how a shot is made: **Film** (looks and effects, below),
 **ZrnoBoy** ([ZRNOBOY.md](ZRNOBOY.md)), **Print** ([PRINT.md](PRINT.md)),
-**Grade** ([GRADE.md](GRADE.md)), **Sort** ([SORT.md](SORT.md)) or **VHS**
+**Grade** ([GRADE.md](GRADE.md)), **Glitch** ([GLITCH.md](GLITCH.md)) or **VHS**
 ([VHS.md](VHS.md)).
 
 ## Film: looks
@@ -68,7 +68,7 @@ look keeps its engine and that engine's settings:
 | ZrnoBoy | Palette, Frame, Resolution, Contrast, Brightness, Edges and Dither |
 | Print | Style and every Print row (Palette or Inks, Separation, Screen, Noise, Register, Print flaws, Paper) |
 | Grade | Which grade (Grade 1 … 4), all its values, and Sharpening |
-| Sort | Direction, Sort by, Range, Amount and Length |
+| Glitch | The mode, and every mode's rows |
 | VHS | Tape, Speed, Colour, Display and Date style |
 
 Recalling a look switches to its engine, so Look 1 can be a Film look and
@@ -99,12 +99,12 @@ Beach day|EKTAR.LUT|halation=High bloom=Mid grain=Low stamp=BottomRight shows=Te
 Pocket|ZrnoBoy|palette=2 frame=1 resolution=0 contrast=7 brightness=3 edges=2 dither=1
 Woodcut|Print|style=3 palette=1 inks=0 separation=0 screen=0 noise=2 register=1 flaws=1 paper=0
 Matte|Grade|grade=2 sharpening=Soft contrast=-1 fade=2 bluehue=+3
-Smear|Sort|direction=2 sortby=0 range=0 amount=1 length=2
+Smear|Glitch|mode=0 direction=2 sortby=0 range=0 amount=1 length=2
 Home video|VHS|tape=1 speed=0 colour=0 display=2 datestyle=0
 ```
 
 The second field is the LUT file for a Film look, or the engine's name.
-ZrnoBoy, Print, Sort and VHS settings are each row's place in its list, counting
+ZrnoBoy, Print, Glitch and VHS settings are each row's place in its list, counting
 from 0; Grade values are the numbers the menu shows. The file's header
 lists every key and value. A setting left out takes its first value (Off,
 or Original for sharpening; for Grade, the neutral grade's).

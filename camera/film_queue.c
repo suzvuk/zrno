@@ -20,8 +20,8 @@
  * writing. My Colors must be Off: the look replaces that preset's colour
  * table in Canon's develop (film_hwcolour.c), and any other preset would
  * leave the shot in Canon's colours. The ZrnoBoy engine uses only the
- * frame's luma, so it takes any My Colors preset. So do Sort, which only
- * moves pixels, and VHS, which makes its own colours: Canon's own preset
+ * frame's luma, so it takes any My Colors preset. So do Glitch, which only
+ * breaks the scene's own colours, and VHS, which makes its own colours: Canon's own preset
  * colours them after.
  * The Grade engine is only the colour table, which Canon's develop
  * applies to every shot: it needs My Colors Off and a photo mode, takes any
@@ -47,7 +47,7 @@ int film_route_reason(void) {
     if(aspect!=0)return FILM_ROUTE_ASPECT;
     /* L, or M1, M2 and S graded on Canon's shrunk frame (film_stage.c). */
     if(size!=0&&size!=1&&size!=2&&size!=4)return FILM_ROUTE_SIZE;
-    if(colors!=0&&!film_gboy_engine()&&!film_sort_engine()&&!film_vhs_engine())return FILM_ROUTE_COLORS;   /* ZrnoBoy uses only the luma; Sort and VHS take Canon's colours as they come */
+    if(colors!=0&&!film_gboy_engine()&&!film_glitch_engine()&&!film_vhs_engine())return FILM_ROUTE_COLORS;   /* ZrnoBoy uses only the luma; Glitch and VHS take Canon's colours as they come */
     return FILM_ROUTE_READY;
 }
 int film_preview_reloadable(void) {

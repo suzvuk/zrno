@@ -323,9 +323,9 @@ void film_ui_draw_osd(void) {
     static const char letters[FILM_UI_ICONS]={'H','B','F','G','V','L','T','D','S'};
     static int last[4]={-1,0,0,0};                        /* the area drawn last time */
     int levels[FILM_UI_ICONS],i,n=0,reason,h,y,ty,x,x2,tab_x2=0,room,box[4],u[4];char msg[32];
-    /* The Grade engine names the grade itself ("Grade 2"); the tab is the
-     * saved look's name, in any engine. */
-    const char *name=film_grade_engine()?film_grui_slot_name():film_engine_alt()?film_gbui_engine_name():look_name;
+    /* The Grade engine names the grade itself ("Grade 2"), Glitch its mode
+     * ("Glitch: Drag"); the tab is the saved look's name, in any engine. */
+    const char *name=film_grade_engine()?film_grui_slot_name():film_engine_alt()?film_gbui_indicator_name():look_name;
     const char *tab_name=preset_name;
     if(!processing_on||indicator==FILM_UI_INDICATOR_OFF||active||recent()||film_gbui_live_shown())return;
     reason=film_route_reason();

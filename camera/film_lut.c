@@ -22,7 +22,7 @@
 #include "film_gbui.h"
 #include "film_rsui.h"
 #include "film_grui.h"
-#include "film_soui.h"
+#include "film_glui.h"
 #include "film_vhui.h"
 #define MAX_LOOKS 16
 #define MAX_LABEL 20
@@ -616,7 +616,7 @@ void film_lut_print_settings(film_print_settings *s) {
 /* Looks: saved sets of settings, recalled with one menu row and no typing,
  * in every engine. A look keeps its engine and that engine's settings:
  * Film's LUT, every effect, dust and the date stamp; ZrnoBoy's and
- * Print's, Sort's and VHS's rows; Grade's grade (which of the four, and its values) and its
+ * Print's, Glitch's and VHS's rows; Grade's grade (which of the four, and its values) and its
  * sharpening. Recalling it switches to its engine and leaves the other
  * engines' settings as they are. Saving names a look by its place in the
  * list ("Look 1", "Look 2"); a name can also be typed on the camera or
@@ -625,7 +625,8 @@ void film_lut_print_settings(film_print_settings *s) {
  * one look per line:
  *   Name|LUT file|halation=Low bloom=Off ...|stamp text   (Film)
  *   Name|ZrnoBoy|palette=1 frame=7 ...   Name|Print|style=0 ...   Name|Grade|grade=1 ...
- *   Name|Sort|direction=2 sortby=0 ...   Name|VHS|tape=1 speed=0 ...
+ *   Name|Glitch|mode=0 direction=2 ...   Name|VHS|tape=1 speed=0 ...
+ * A look of Glitch's first version, Name|Sort|..., reads as Glitch in Sort mode.
  * Unknown keys are ignored and a setting left out takes its first value (a
  * grade's, neutral). The stamp text (the rest of the line) counts only with
  * shows=Text, and the stamp's content only with the stamp on, so a look
@@ -635,19 +636,19 @@ void film_lut_print_settings(film_print_settings *s) {
 #define LOOKS_BYTES 16384               /* the largest file read or written: 16 Grade looks with every value set fit */
 #define MAX_PRESETS 16
 #define PRESET_NAME 20
-enum {ENGINE_FILM,ENGINE_GBOY,ENGINE_PRINT,ENGINE_GRADE,ENGINE_SORT,ENGINE_VHS};
+enum {ENGINE_FILM,ENGINE_GBOY,ENGINE_PRINT,ENGINE_GRADE,ENGINE_GLITCH,ENGINE_VHS};
 enum {PV_HALO,PV_BLOOM,PV_SOFT,PV_SHARP,PV_GRAIN,PV_VIG,PV_LEAK,PV_TOY,PV_DUST,PV_STAMP,PV_SMODE,PV_HCOL,PV_COUNT};
 /* v: Film's settings (Grade's sharpening too, in v[PV_SHARP]); gboy, riso,
- * slot, grade, sort and vhs: the other engines'. Each look fills only its engine's. */
+ * slot, grade, glitch and vhs: the other engines'. Each look fills only its engine's. */
 typedef struct {
     char name[PRESET_NAME+1],file[13],text[FILM_PRINT_TEXT+1];
     unsigned char engine,v[PV_COUNT],slot;
-    film_gboy_settings gboy;film_riso_settings riso;film_grade_settings grade;film_sort_settings sort;film_vhs_settings vhs;
+    film_gboy_settings gboy;film_riso_settings riso;film_grade_settings grade;film_glitch_settings glitch;film_vhs_settings vhs;
 } preset_entry;
 static preset_entry presets[MAX_PRESETS];
 static int preset_count,preset_base=-1,preset_armed,published_preset=-2;
 static volatile unsigned presets_version,presets_saved;
-static const char *engine_words[FILM_ENGINES]={"Film","ZrnoBoy","Print","Grade","Sort","VHS"};
+static const char *engine_words[FILM_ENGINES]={"Film","ZrnoBoy","Print","Grade","Glitch","VHS"};
 static const char *pv_keys[PV_COUNT]={"halation","bloom","soft","sharpening","grain","vignette","leaks","toy","dust","stamp","shows","halationcolour"};
 static const char *stamp_tokens[5]={"Off","BottomRight","BottomLeft","TopRight","TopLeft"};
 static const char *smode_tokens[3]={"YYMMDD","DDMMYY","Text"};
@@ -660,7 +661,7 @@ static const char **pv_names(int k,int *n) {
     default:*n=4;return halo_names;
     }
 }
-/* ZrnoBoy's, Print's, Sort's and VHS's settings in the file, in the menu's order: each
+/* ZrnoBoy's, Print's, Glitch's and VHS's settings in the file, in the menu's order: each
  * row's place in its list, counting from 0 (bytes of the engine's
  * settings). */
 typedef struct {const char *key;unsigned char at,count;} engine_key;
@@ -676,27 +677,35 @@ static const engine_key riso_keys[]={
     {"screen",AT(film_riso_settings,screen),FILM_RISO_SCREENS},{"noise",AT(film_riso_settings,noise),FILM_RISO_NOISES},
     {"register",AT(film_riso_settings,reg),FILM_RISO_REGISTERS},{"flaws",AT(film_riso_settings,flaws),FILM_RISO_FLAWS},
     {"paper",AT(film_riso_settings,paper),FILM_RISO_PAPERS}};
-static const engine_key sort_keys[]={
-    {"direction",AT(film_sort_settings,direction),FILM_SORT_DIRECTIONS},{"sortby",AT(film_sort_settings,key),FILM_SORT_KEYS},
-    {"range",AT(film_sort_settings,range),FILM_SORT_RANGES},{"amount",AT(film_sort_settings,amount),FILM_SORT_AMOUNTS},
-    {"length",AT(film_sort_settings,length),FILM_SORT_LENGTHS}};
+/* Glitch: the mode, then every mode's rows (Sort's with the names they had
+ * when the engine was Sort alone). */
+static const engine_key glitch_keys[]={
+    {"mode",FILM_GLITCH_MODE,FILM_GLITCH_MODES},
+    {"direction",FILM_GLITCH_SORT_DIRECTION,FILM_SORT_DIRECTIONS},{"sortby",FILM_GLITCH_SORT_KEY,FILM_SORT_KEYS},
+    {"range",FILM_GLITCH_SORT_RANGE,FILM_SORT_RANGES},{"amount",FILM_GLITCH_SORT_AMOUNT,FILM_SORT_AMOUNTS},
+    {"length",FILM_GLITCH_SORT_LENGTH,FILM_SORT_LENGTHS},
+    {"blockamount",FILM_GLITCH_BLOCK_AMOUNT,4},{"blocksize",FILM_GLITCH_BLOCK_SIZE,3},{"blockcolour",FILM_GLITCH_BLOCK_COLOUR,3},
+    {"levels",FILM_GLITCH_CRUSH_LEVELS,4},{"colourlevels",FILM_GLITCH_CRUSH_COLOUR,4},{"wrap",FILM_GLITCH_CRUSH_WRAP,3},
+    {"splitamount",FILM_GLITCH_SPLIT_AMOUNT,3},{"splitdirection",FILM_GLITCH_SPLIT_DIRECTION,3},
+    {"dragdirection",FILM_GLITCH_DRAG_DIRECTION,4},{"bands",FILM_GLITCH_DRAG_BANDS,3},{"draglength",FILM_GLITCH_DRAG_LENGTH,4},
+    {"start",FILM_GLITCH_DRAG_START,3}};
 #define GBOY_KEYS (int)(sizeof(gboy_keys)/sizeof(gboy_keys[0]))
 #define RISO_KEYS (int)(sizeof(riso_keys)/sizeof(riso_keys[0]))
 static const engine_key vhs_keys[]={
     {"tape",AT(film_vhs_settings,tape),FILM_VHS_TAPES},{"speed",AT(film_vhs_settings,speed),FILM_VHS_SPEEDS},
     {"colour",AT(film_vhs_settings,colour),FILM_VHS_COLOURS},{"display",AT(film_vhs_settings,display),FILM_VHS_DISPLAYS},
     {"datestyle",AT(film_vhs_settings,style),FILM_VHS_STYLES}};
-#define SORT_KEYS (int)(sizeof(sort_keys)/sizeof(sort_keys[0]))
+#define GLITCH_KEYS (int)(sizeof(glitch_keys)/sizeof(glitch_keys[0]))
 #define VHS_KEYS (int)(sizeof(vhs_keys)/sizeof(vhs_keys[0]))
-/* The key table of an engine kept as bytes (ZrnoBoy, Print, Sort, VHS),
+/* The key table of an engine kept as bytes (ZrnoBoy, Print, Glitch, VHS),
  * its length, and the look's settings it fills. */
 static const engine_key *byte_keys(int engine,int *keys){
-    *keys=engine==ENGINE_GBOY?GBOY_KEYS:engine==ENGINE_PRINT?RISO_KEYS:engine==ENGINE_SORT?SORT_KEYS:VHS_KEYS;
-    return engine==ENGINE_GBOY?gboy_keys:engine==ENGINE_PRINT?riso_keys:engine==ENGINE_SORT?sort_keys:vhs_keys;
+    *keys=engine==ENGINE_GBOY?GBOY_KEYS:engine==ENGINE_PRINT?RISO_KEYS:engine==ENGINE_GLITCH?GLITCH_KEYS:VHS_KEYS;
+    return engine==ENGINE_GBOY?gboy_keys:engine==ENGINE_PRINT?riso_keys:engine==ENGINE_GLITCH?glitch_keys:vhs_keys;
 }
 static unsigned char *byte_settings(preset_entry *p){
     return p->engine==ENGINE_GBOY?(unsigned char*)&p->gboy:p->engine==ENGINE_PRINT?(unsigned char*)&p->riso:
-           p->engine==ENGINE_SORT?(unsigned char*)&p->sort:(unsigned char*)&p->vhs;
+           p->engine==ENGINE_GLITCH?(unsigned char*)&p->glitch:(unsigned char*)&p->vhs;
 }
 static int lower(int c){return c>='A'&&c<='Z'?c+32:c;}
 static int same_word(const char *a,const char *b){while(*a&&lower(*a)==lower(*b)){a++;b++;}return !*a&&!*b;}
@@ -739,7 +748,7 @@ static void preset_now(preset_entry *p,int shown) {
     switch(p->engine){
     case ENGINE_GBOY:film_gbui_get(&p->gboy);return;
     case ENGINE_PRINT:film_rsui_get(&p->riso);return;
-    case ENGINE_SORT:film_soui_get(&p->sort);return;
+    case ENGINE_GLITCH:film_glui_get(&p->glitch);return;
     case ENGINE_VHS:film_vhui_get(&p->vhs);return;
     case ENGINE_GRADE:{int slot;film_grui_get(&slot,&p->grade);p->slot=(unsigned char)slot;}
         p->v[PV_SHARP]=shown?SHOWN(sharp_choice,sharp_active):sharp_active;return;
@@ -765,7 +774,7 @@ static int preset_same(const preset_entry *a,const preset_entry *b) {
     switch(a->engine){
     case ENGINE_GBOY:return !memcmp(&a->gboy,&b->gboy,sizeof(a->gboy));
     case ENGINE_PRINT:return !memcmp(&a->riso,&b->riso,sizeof(a->riso));
-    case ENGINE_SORT:return !memcmp(&a->sort,&b->sort,sizeof(a->sort));
+    case ENGINE_GLITCH:return !memcmp(&a->glitch,&b->glitch,sizeof(a->glitch));
     case ENGINE_VHS:return !memcmp(&a->vhs,&b->vhs,sizeof(a->vhs));
     case ENGINE_GRADE:return a->slot==b->slot&&a->v[PV_SHARP]==b->v[PV_SHARP]&&!memcmp(&a->grade,&b->grade,sizeof(a->grade));
     }
@@ -807,7 +816,7 @@ static void preset_key(preset_entry *p,const char *key,const char *val) {
     case ENGINE_FILM:
         for(k=0;k<PV_COUNT;k++)if(same_word(pv_keys[k],key)&&pv_value(k,val,&b))p->v[k]=b;
         return;
-    case ENGINE_GBOY:case ENGINE_PRINT:case ENGINE_SORT:case ENGINE_VHS:{
+    case ENGINE_GBOY:case ENGINE_PRINT:case ENGINE_GLITCH:case ENGINE_VHS:{
         int keys;const engine_key *t=byte_keys(p->engine,&keys);
         unsigned char *out=byte_settings(p);
         for(k=0;k<keys;k++)if(same_word(t[k].key,key)&&parse_number(val,&n)&&n>=0&&n<t[k].count)out[t[k].at]=(unsigned char)n;
@@ -831,6 +840,7 @@ static void preset_parse(char *line) {
     copy_text(p->name,line,PRESET_NAME,1);
     { char file[32];copy_text(file,field[0],31,1);if(!p->name[0]||!file[0]||strlen(file)>12)return;
       for(k=1;k<FILM_ENGINES;k++)if(same_word(engine_words[k],file))p->engine=(unsigned char)k;
+      if(same_word("Sort",file))p->engine=ENGINE_GLITCH;   /* Glitch's name in 0.9.0 */
       if(!p->engine)for(k=0;file[k];k++)p->file[k]=(char)(file[k]>='a'&&file[k]<='z'?file[k]-32:file[k]); }
     if(p->engine==ENGINE_GRADE)film_grade_neutral(&p->grade);
     for(tok=field[1];*tok;) {
@@ -869,17 +879,20 @@ static void presets_load(void) {
 static const char looks_header[]=
     "# Looks: the Look row of the Zrno menu, in every engine. One look per line:\n"
     "#   Name|LUT file|settings|stamp text   (Film)\n"
-    "#   Name|ZrnoBoy|settings   Name|Print|settings   Name|Grade|settings   Name|Sort|settings   Name|VHS|settings\n"
+    "#   Name|ZrnoBoy|settings   Name|Print|settings   Name|Grade|settings   Name|Glitch|settings   Name|VHS|settings\n"
     "# A setting left out takes its first value (Grade: the neutral grade's).\n"
     "# Film: LUT files are listed in LUTS.TXT.\n"
     "#   halation bloom soft grain vignette leaks toy dust: Off Low Mid High   halationcolour: Red Amber\n"
     "#   sharpening: Original Soft Off Crisp\n"
     "#   stamp: Off BottomRight BottomLeft TopRight TopLeft   shows: YYMMDD DDMMYY Text\n"
     "#   The stamp text is used with shows=Text.\n"
-    "# ZrnoBoy, Print, Sort and VHS: each row's place in its menu list, counting from 0.\n"
+    "# ZrnoBoy, Print, Glitch and VHS: each row's place in its menu list, counting from 0.\n"
     "#   ZrnoBoy: palette frame resolution contrast brightness edges dither\n"
     "#   Print: style palette inks separation screen noise register flaws paper\n"
-    "#   Sort: direction sortby range amount length\n"
+    "#   Glitch: mode (0 Sort, 1 Drag, 2 Bitcrush, 3 Split, 4 Blocks), then each mode's rows:\n"
+    "#     Sort direction sortby range amount length, Drag dragdirection bands draglength\n"
+    "#     start, Bitcrush levels colourlevels wrap, Split splitamount splitdirection,\n"
+    "#     Blocks blockamount blocksize blockcolour\n"
     "#   VHS: tape speed colour display datestyle\n"
     "# Grade: grade=1..4 (the menu's Grade row), sharpening as Film, and the values\n"
     "#   the menu shows: contrast midtones shadows highlights blacks whites fade\n"
@@ -900,7 +913,7 @@ static int presets_format(char *buf) {
             for(k=0;k<PV_COUNT;k++){const char **names=pv_names(k,&c);n+=sprintf(buf+n,"%s%s=%s",k?" ":"",pv_keys[k],names[p->v[k]<c?p->v[k]:0]);}
             n+=sprintf(buf+n,"|%s",p->text);
             break;
-        case ENGINE_GBOY:case ENGINE_PRINT:case ENGINE_SORT:case ENGINE_VHS:{
+        case ENGINE_GBOY:case ENGINE_PRINT:case ENGINE_GLITCH:case ENGINE_VHS:{
             int keys;const engine_key *t=byte_keys(p->engine,&keys);
             const unsigned char *in=byte_settings((preset_entry*)p);
             for(k=0;k<keys;k++)n+=sprintf(buf+n,"%s%s=%d",k?" ":"",t[k].key,in[t[k].at]);
@@ -949,7 +962,7 @@ static void preset_apply(int i) {
     switch(p->engine){
     case ENGINE_GBOY:film_gbui_set(&p->gboy);return;
     case ENGINE_PRINT:film_rsui_set(&p->riso);return;
-    case ENGINE_SORT:film_soui_set(&p->sort);return;
+    case ENGINE_GLITCH:film_glui_set(&p->glitch);return;
     case ENGINE_VHS:film_vhui_set(&p->vhs);return;
     case ENGINE_GRADE:film_grui_set(p->slot,&p->grade);sharp_choice=p->v[PV_SHARP];request_selection();return;
     }

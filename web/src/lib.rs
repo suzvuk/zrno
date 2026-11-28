@@ -267,7 +267,7 @@ pub unsafe extern "C" fn fl_set_print_data(p: *const u8, n: usize) -> i32 {
 }
 
 /// Render one of the other engines into the RGBA output. `engine` 1:
-/// ZrnoBoy (7 setting bytes), 2: Print (9), 3: Grade (40 signed), 4: Sort (5),
+/// ZrnoBoy (7 setting bytes), 2: Print (9), 3: Grade (40 signed), 4: Glitch (18),
 /// 5: VHS (11: tape, speed, colour, display, date style, then the recorded
 /// month, day, year (low byte first), hour and minute). `seed` is
 /// the grain seed; tv96, av96, iso and ev96 are what the Viewfinder frame
@@ -311,9 +311,9 @@ pub unsafe extern "C" fn fl_render_engine(
                 0
             }
             4 => {
-                let mut v = [0u8; 5];
-                v.copy_from_slice(core::slice::from_raw_parts(settings, 5));
-                engines::sort(&mut s.work, s.width, s.height, &engines::SortSettings(v), seed)
+                let mut v = [0u8; 18];
+                v.copy_from_slice(core::slice::from_raw_parts(settings, 18));
+                engines::glitch(&mut s.work, s.width, s.height, &engines::GlitchSettings(v), seed)
             }
             5 => {
                 let b = core::slice::from_raw_parts(settings, 11);

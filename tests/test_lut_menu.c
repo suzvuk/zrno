@@ -41,7 +41,7 @@ static int preview_ok;
 int film_preview_reloadable(void){return preview_ok;}
 #include "../camera/film_hwcolour.c"
 /* ZrnoBoy engine switch (camera/film_gbui.c). */
-static int gboy_engine;                 /* 0 Film, 1 ZrnoBoy, 2 Print, 3 Grade, 4 Sort, 5 VHS */
+static int gboy_engine;                 /* 0 Film, 1 ZrnoBoy, 2 Print, 3 Grade, 4 Glitch, 5 VHS */
 int film_gboy_engine(void){return gboy_engine==1;}
 int film_grade_engine(void){return gboy_engine==3;}
 int film_engine_alt(void){return gboy_engine!=0;}
@@ -61,10 +61,10 @@ const unsigned *film_grui_build(const unsigned *avoid){
 #include "../camera/film_gbui.h"
 #include "../camera/film_rsui.h"
 #include "../camera/film_grui.h"
-#include "../camera/film_soui.h"
+#include "../camera/film_glui.h"
 #include "../camera/film_vhui.h"
 static film_gboy_settings stub_gboy;
-static film_sort_settings stub_sort;
+static film_glitch_settings stub_glitch;
 static film_vhs_settings stub_vhs;
 static film_riso_settings stub_riso;
 static film_grade_settings stub_grades[FILM_GRUI_SLOTS];
@@ -75,8 +75,8 @@ void film_gbui_get(film_gboy_settings *g){*g=stub_gboy;}
 void film_gbui_set(const film_gboy_settings *g){stub_gboy=*g;}
 void film_rsui_get(film_riso_settings *r){*r=stub_riso;}
 void film_rsui_set(const film_riso_settings *r){stub_riso=*r;}
-void film_soui_get(film_sort_settings *o){*o=stub_sort;}
-void film_soui_set(const film_sort_settings *o){stub_sort=*o;}
+void film_glui_get(film_glitch_settings *o){*o=stub_glitch;}
+void film_glui_set(const film_glitch_settings *o){stub_glitch=*o;}
 void film_vhui_get(film_vhs_settings *o){*o=stub_vhs;}
 void film_vhui_set(const film_vhs_settings *o){stub_vhs=*o;}
 void film_grui_get(int *slot,film_grade_settings *g){*slot=stub_slot;*g=stub_grades[stub_slot];}
@@ -708,24 +708,28 @@ int main(int argc,char **argv) {
    assert(stat(LOOKS_RELOAD,&st));                                                               /* the marker is taken */
    now+=1000;film_lut_poll(0);assert(preset_count==2);
    puts("Looks reload: LOOKSRLD.TXT makes the camera read LOOKS.TXT again within a second, after its own pending edit, and is removed passed"); }
- /* Sort: its rows saved as numbers, read back, recalled with the engine
-  * switched; hand-edited lines as the other engines'. */
- { FILE *f;char line[256];int found=0;const film_sort_settings want={FILM_SORT_UP,FILM_SORT_HUE,FILM_SORT_EDGES,2,3};
-   reset();unlink(LOOKS_FILE);preset_count=0;preset_base=-1;presets_version=presets_saved=0;gboy_engine=4;stub_sort=want;
+ /* Glitch: the mode and every mode's rows saved as numbers, read back,
+  * recalled with the engine switched; a look from when the engine was Sort
+  * alone reads as Glitch in Sort mode; hand-edited lines as the others'. */
+ { FILE *f;char line[512];int found=0;const film_glitch_settings want={{4, 3,1,3,2,3, 3,2,0, 3,3,2, 2,1, 1,2,3,2}};
+   reset();unlink(LOOKS_FILE);preset_count=0;preset_base=-1;presets_version=presets_saved=0;gboy_engine=4;stub_glitch=want;
    film_lut_init();
-   film_lut_look_action(FILM_LOOK_SAVE);settled();assert(preset_count==1&&presets[0].engine==ENGINE_SORT&&!strcmp(preset_shown,"Look 1"));
+   film_lut_look_action(FILM_LOOK_SAVE);settled();assert(preset_count==1&&presets[0].engine==ENGINE_GLITCH&&!strcmp(preset_shown,"Look 1"));
    f=fopen(LOOKS_FILE,"r");assert(f);
-   while(fgets(line,sizeof line,f))if(!strcmp(line,"Look 1|Sort|direction=3 sortby=1 range=3 amount=2 length=3\n"))found=1;
+   while(fgets(line,sizeof line,f))if(!strcmp(line,"Look 1|Glitch|mode=4 direction=3 sortby=1 range=3 amount=2 length=3 blockamount=3 blocksize=2 blockcolour=0 levels=3 colourlevels=3 wrap=2 splitamount=2 splitdirection=1 dragdirection=1 bands=2 draglength=3 start=2\n"))found=1;
    fclose(f);assert(found);
-   stub_sort.amount=0;settled();assert(!strcmp(film_lut_menu_look(0,0),"Look 1*")&&!preset_shown[0]);   /* the tab follows Sort's rows */
-   gboy_engine=0;memset(&stub_sort,0,sizeof stub_sort);
-   reset();preset_count=0;film_lut_init();assert(preset_count==1&&presets[0].engine==ENGINE_SORT&&!memcmp(&presets[0].sort,&want,sizeof want));
-   preset_apply(0);assert(gboy_engine==4&&!memcmp(&stub_sort,&want,sizeof want));
-   f=fopen(LOOKS_FILE,"w");assert(f);fputs("Smear|SORT|direction=2 sortby=9 length=1 bogus=3|stamp text ignored\n",f);fclose(f);
+   stub_glitch.v[FILM_GLITCH_DRAG_START]=0;settled();assert(!strcmp(film_lut_menu_look(0,0),"Look 1*")&&!preset_shown[0]);   /* the tab follows Glitch's rows */
+   gboy_engine=0;memset(&stub_glitch,0,sizeof stub_glitch);
+   reset();preset_count=0;film_lut_init();assert(preset_count==1&&presets[0].engine==ENGINE_GLITCH&&!memcmp(&presets[0].glitch,&want,sizeof want));
+   preset_apply(0);assert(gboy_engine==4&&!memcmp(&stub_glitch,&want,sizeof want));
+   f=fopen(LOOKS_FILE,"w");assert(f);fputs("Smear|SORT|direction=2 sortby=9 length=1 bogus=3|stamp text ignored\nCrush|glitch|mode=2 levels=3 wrap=1\n",f);fclose(f);
    reset();preset_count=0;film_lut_init();
-   assert(preset_count==1&&presets[0].engine==ENGINE_SORT&&presets[0].sort.direction==2&&!presets[0].sort.key&&presets[0].sort.length==1&&!presets[0].sort.range&&!presets[0].text[0]);
+   assert(preset_count==2&&presets[0].engine==ENGINE_GLITCH&&!presets[0].glitch.v[FILM_GLITCH_MODE]&&presets[0].glitch.v[FILM_GLITCH_SORT_DIRECTION]==2&&
+          !presets[0].glitch.v[FILM_GLITCH_SORT_KEY]&&presets[0].glitch.v[FILM_GLITCH_SORT_LENGTH]==1&&!presets[0].text[0]);
+   assert(presets[1].engine==ENGINE_GLITCH&&presets[1].glitch.v[FILM_GLITCH_MODE]==FILM_GLITCH_BITCRUSH&&presets[1].glitch.v[FILM_GLITCH_CRUSH_LEVELS]==3&&
+          presets[1].glitch.v[FILM_GLITCH_CRUSH_WRAP]==1&&!presets[1].glitch.v[FILM_GLITCH_CRUSH_COLOUR]);
    reset();unlink(LOOKS_FILE);preset_count=0;preset_base=-1;gboy_engine=0;
-   puts("Sort looks: saved as direction, sortby, range, amount and length, read back after a restart, recalled with the engine switched, hand-edited lines with values out of range ignored passed"); }
+   puts("Glitch looks: the mode and every mode's rows saved, read back after a restart, recalled with the engine switched, Sort looks from 0.9.0 read as Glitch in Sort mode, hand-edited lines with values out of range ignored passed"); }
  /* VHS: the same, with its four rows. */
  { FILE *f;char line[256];int found=0;const film_vhs_settings want={FILM_VHS_CHEWED,2,FILM_VHS_FADED,FILM_VHS_DISPLAY_TIME,FILM_VHS_STYLE_EUROPE};
    reset();unlink(LOOKS_FILE);preset_count=0;preset_base=-1;presets_version=presets_saved=0;gboy_engine=5;stub_vhs=want;
