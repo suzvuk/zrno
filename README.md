@@ -29,6 +29,9 @@ instruction set. Built on [CHDK](https://chdk.fandom.com/).
     <td align="center"><img src="docs/img/examples/sort-shimmer.jpg" width="256" alt="The same stage with the lights and haze broken into a fine sideways shimmer between edges"><br><sub>Sort: Right, Edges,<br>Max, Short</sub></td>
     <td align="center"><img src="docs/img/examples/sort-curtain.jpg" width="256" alt="The same stage with the lit haze hanging down from the lights in curtains sorted by saturation"><br><sub>Sort: Down, by saturation,<br>Midtones, Long</sub></td>
   </tr>
+  <tr>
+    <td align="center" colspan="3"><img src="docs/img/examples/vhs.jpg" width="256" alt="A tabby cat in a dark room as a frame of worn home video tape: soft detail, a band of tracking noise across its face, white dropout flecks and the date NOV. 28 2026 recorded in the lower right"><br><sub>VHS: worn tape, date recorded</sub></td>
+  </tr>
 </table>
 
 The first supported camera is the **Canon PowerShot G12** with firmware

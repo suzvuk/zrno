@@ -8,6 +8,10 @@ highlights roll off. Fine noise runs along the lines, and a worn tape adds
 dropouts, a tracking band and a bent strip at the bottom. The date can be
 recorded into the picture, as a camcorder records it.
 
+<p align="center">
+  <img src="img/examples/vhs.jpg" width="320" alt="A tabby cat in a dark room as a frame of worn home video tape, with a band of tracking noise across its face and the date recorded in the lower right">
+</p>
+
 ## Using it
 
 Zrno menu → **Engine** → VHS. The menu then shows the engine's rows:
