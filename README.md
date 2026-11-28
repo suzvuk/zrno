@@ -25,8 +25,8 @@ instruction set. Built on [CHDK](https://chdk.fandom.com/).
     <td align="center"><img src="docs/img/examples/screenprint.jpg" width="256" alt="The tower block as a four-colour screenprint"><br><sub>Print: Screenprint, Pop</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/img/examples/sort-hue.jpg" width="256" alt="A concert stage in coloured haze, the haze smeared sideways into yellow and violet streaks sorted by hue"><br><sub>Glitch, Sort: Right, by hue,<br>Midtones, Full</sub></td>
-    <td align="center"><img src="docs/img/examples/sort-shimmer.jpg" width="256" alt="The same stage with the lights and haze broken into a fine sideways shimmer between edges"><br><sub>Glitch, Sort: Right, Edges,<br>Max, Short</sub></td>
+    <td align="center"><img src="docs/img/examples/glitch-drag.jpg" width="256" alt="A concert stage in coloured haze, its lights and haze stretched down in bars to the bottom of the picture"><br><sub>Glitch, Drag: Down, Some,<br>Long, Middle</sub></td>
+    <td align="center"><img src="docs/img/examples/glitch-bitcrush.jpg" width="256" alt="A stone corner tower with a winged statue on top, cut to a few levels: the clouds in stepped grey bands, the sky in flat patches of blue, the building in grey"><br><sub>Glitch, Bitcrush: 16 levels,<br>Coarse, Wrap once</sub></td>
     <td align="center"><img src="docs/img/examples/sort-curtain.jpg" width="256" alt="The same stage with the lit haze hanging down from the lights in curtains sorted by saturation"><br><sub>Glitch, Sort: Down,<br>by saturation, Midtones, Long</sub></td>
   </tr>
   <tr>

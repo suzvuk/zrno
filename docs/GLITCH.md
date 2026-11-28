@@ -13,8 +13,8 @@ ways, its modes. Each mode has rows of its own:
 
 <p align="center">
   <img src="img/examples/glitch-drag.jpg" width="190" alt="A concert stage with the lights and haze stretched down in bars to the bottom">
-  <img src="img/examples/glitch-bitcrush.jpg" width="190" alt="The same stage cut to a few levels, the lit haze wrapped round to dark blotches">
-  <img src="img/examples/glitch-split.jpg" width="190" alt="The same stage with the colour slid diagonally off the lights">
+  <img src="img/examples/glitch-bitcrush.jpg" width="190" alt="A tower with a winged statue against the sky, cut to a few levels, the clouds in stepped grey bands">
+  <img src="img/examples/glitch-split.jpg" width="190" alt="The concert stage again, with the colour slid diagonally off the lights">
   <img src="img/examples/glitch-blocks.jpg" width="190" alt="The same stage broken like a corrupt JPEG, the lower part slipped sideways in blocks and cast green">
 </p>
 
