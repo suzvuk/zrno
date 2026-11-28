@@ -82,5 +82,6 @@ camcorder manuals from Sony, JVC, RCA and Panasonic.
 
 The workspace is about 590 KB. Counted in an ARM emulator
 (`tests/bench_vhs_arm.py`), an L shot takes about 340 to 365 million
-instructions, roughly 3.6 to 3.8 seconds on the camera before memory
-stalls. The timing on the camera has not been measured yet.
+instructions, roughly 3.6 to 3.8 seconds before memory stalls. On the
+camera, the first L shots took 5.6 to 6.2 seconds: reading the whole frame
+and writing it back costs more there than the count shows.

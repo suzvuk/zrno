@@ -77,5 +77,5 @@ gathered eight pairs wide. The workspace is about 110 KB for an L frame.
 Counted in an ARM emulator (`tests/bench_sort_arm.py`), an L shot takes
 about 200 to 440 million instructions, depending on the settings. That is
 roughly 2 to 5 seconds on the camera before memory stalls. Rows by
-saturation are the slowest. The timing on the camera has not been measured
-yet.
+saturation are the slowest. On the camera, the first L shots took 3.9 and
+4.8 seconds.
