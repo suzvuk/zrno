@@ -51,15 +51,15 @@ Firmware older than this reads them at its next start.
 
 ### Engines
 
-Film, ZrnoBoy, Print and Grade, with the camera's menu rows. ZrnoBoy and
-Print run the camera's kernels on the developed frame. ZrnoBoy's Viewfinder
+Film, ZrnoBoy, Print, Grade and Sort, with the camera's menu rows. ZrnoBoy,
+Print and Sort run the camera's kernels on the developed frame. ZrnoBoy's Viewfinder
 frame prints the exposure from the camera JPEG's Exif. Grade builds the
 DIGIC colour table the camera installs, applied as Canon's develop applies
 it. Grade shots make no backup on the camera, so here it grades backups
 taken with the other engines. Sharpening and the halation colour are saved
 with a look but not shown.
 
-STAGELOG.TXT says only that a shot used ZrnoBoy or Print, not their
+STAGELOG.TXT says only that a shot used ZrnoBoy, Print or Sort, not their
 settings, so such a shot opens with the current settings.
 
 ### White balance
@@ -104,7 +104,7 @@ shooting mode and the gallery, and runs Lua on the camera.
   white balance, Malvar-He-Cutler demosaic, the G12's colour matrix, auto
   brightness, BT.709 curve), cropped to the 3648 × 2736 JPEG area.
 - `src/pipeline.rs`: runs the camera's kernels in the camera's order.
-- `src/engines.rs`: ZrnoBoy, Print and Grade, and the engines' menu labels
+- `src/engines.rs`: ZrnoBoy, Print, Grade and Sort, and the engines' menu labels
   from the kernels.
 - `site/`: the page and its Web Worker.
 - `site/ptp.js`: the USB connection. PTP framing over WebUSB plus CHDK's

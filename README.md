@@ -24,6 +24,11 @@ instruction set. Built on [CHDK](https://chdk.fandom.com/).
     <td align="center"><img src="docs/img/examples/zrnoboy.jpg" width="256" alt="The mural house as a black and white ZrnoBoy picture in a film strip frame"><br><sub>ZrnoBoy, Printer palette,<br>Film strip frame</sub></td>
     <td align="center"><img src="docs/img/examples/screenprint.jpg" width="256" alt="The tower block as a four-colour screenprint"><br><sub>Print: Screenprint, Pop</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/img/examples/sort-hue.jpg" width="256" alt="A concert stage in coloured haze, the haze smeared sideways into yellow and violet streaks sorted by hue"><br><sub>Sort: Right, by hue,<br>Midtones, Full</sub></td>
+    <td align="center"><img src="docs/img/examples/sort-shimmer.jpg" width="256" alt="The same stage with the lights and haze broken into a fine sideways shimmer between edges"><br><sub>Sort: Right, Edges,<br>Max, Short</sub></td>
+    <td align="center"><img src="docs/img/examples/sort-curtain.jpg" width="256" alt="The same stage with the lit haze hanging down from the lights in curtains sorted by saturation"><br><sub>Sort: Down, by saturation,<br>Midtones, Long</sub></td>
+  </tr>
 </table>
 
 The first supported camera is the **Canon PowerShot G12** with firmware
@@ -60,8 +65,8 @@ The first three rows are the same in every engine:
   takes normal stock photos. It is off by default.
 - **Look** holds your saved presets. A preset stores an engine together with
   all of its settings, so you can switch to a favourite style in one step.
-- **Engine** chooses how photos are processed: Film, ZrnoBoy, Print or
-  Grade. The rows below it belong to the selected engine.
+- **Engine** chooses how photos are processed: Film, ZrnoBoy, Print, Grade
+  or Sort. The rows below it belong to the selected engine.
 
 ### Using the menu
 
@@ -70,8 +75,8 @@ value. To preview a setting, press SET on its row. The menu hides, and the
 live view shows the setting with a small card. Turn the control dial on the
 back, or press left and right, to try other values. Press SET or MENU to go
 back to the menu. The preview works for the film looks, your saved looks and
-every ZrnoBoy, Print and Grade setting. Film effects are added after the
-shot, so they do not show in the preview.
+every ZrnoBoy, Print and Grade setting. Film effects and Sort are added
+after the shot, so they do not show in the preview.
 
 A half-press of the shutter button, or pressing S again, closes the menu so
 you can shoot right away. Press MENU to open CHDK's own menu.
@@ -152,6 +157,21 @@ the changes, and photos save as fast as normal. Most settings go from −5 to
 | Sharpening | Makes edges softer or crisper. |
 | Reset grade | Returns the selected grade to neutral. |
 
+### Sort
+
+Sort sorts the pixels of the photo along its rows or columns, so parts of
+the picture smear into streaks of graded colour, as in glitch art. Every
+pixel is kept and only moved. The sort is added after the shot, so the live
+view shows the normal picture.
+
+| Setting | What it does |
+| --- | --- |
+| Direction | Sorts along the rows or the columns. The bright end of each streak points right, left, down or up. |
+| Sort by | Puts the pixels in order of brightness, hue or saturation. |
+| Range | Selects which pixels are sorted: the highlights, the shadows, the midtones, or everything between sharp edges. |
+| Amount | Sets how much of the photo is sorted. |
+| Length | Sets how long the streaks can be, from Short to Full. The lengths vary a little on every shot. |
+
 ### Settings
 
 The **Settings** rows at the bottom of the menu belong to the camera, not to
@@ -179,8 +199,8 @@ More details are in [docs/FEATURES.md](docs/FEATURES.md).
 
 - [Features](docs/FEATURES.md) describes the menu, the looks and effects,
   and the files on the memory card. The other engines have their own pages:
-  [Grade](docs/GRADE.md), [ZrnoBoy](docs/ZRNOBOY.md) and
-  [Print](docs/PRINT.md).
+  [Grade](docs/GRADE.md), [ZrnoBoy](docs/ZRNOBOY.md),
+  [Print](docs/PRINT.md) and [Sort](docs/SORT.md).
 - [Building](docs/BUILDING.md) explains how to build Zrno from source, run
   the tests and make a release.
 - [Architecture](docs/ARCHITECTURE.md) explains how Zrno connects to the

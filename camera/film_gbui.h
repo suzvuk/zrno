@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* GPL-2.0-or-later. ZrnoBoy on the camera: the engine switch (Film,
- * ZrnoBoy, Print, Grade) and ZrnoBoy's settings (CHDK/FILM/ZRNOBOY.CFG), its
+ * ZrnoBoy, Print, Grade, Sort) and ZrnoBoy's settings (CHDK/FILM/ZRNOBOY.CFG), its
  * Zrno menu rows, the live view and the shot (film_gboy.c has the kernels).
  * The live task, overlay and palette slots serve Print too
  * (film_rsui.c). */
@@ -19,9 +19,11 @@ int film_gboy_engine(void);
 int film_riso_engine(void);
 /* 1 when the Grade engine is chosen (film_grui.c). */
 int film_grade_engine(void);
+/* 1 when the Sort engine is chosen (film_soui.c). */
+int film_sort_engine(void);
 /* Nonzero for any engine but Film (no film look or effects). */
 int film_engine_alt(void);
-/* "Film", "ZrnoBoy", "Print" or "Grade". */
+/* "Film", "ZrnoBoy", "Print", "Grade" or "Sort". */
 const char *film_gbui_engine_name(void);
 /* What the developing panel says while a picture engine works on the shot. */
 const char *film_gbui_stage_text(void);
@@ -43,17 +45,17 @@ const char *film_gbui_menu_live(int change, int arg);
  * rows; film_menu.c takes it (returns it and clears it). */
 int film_gbui_engine_changed(void);
 /* Looks (film_lut.c, the keyboard task) keep the engine and its settings.
- * The engine: 0 Film, 1 ZrnoBoy, 2 Print, 3 Grade; setting another one
+ * The engine: 0 Film, 1 ZrnoBoy, 2 Print, 3 Grade, 4 Sort; setting another one
  * switches the menu's rows as the Engine row does. A value out of range is
  * left as it is. */
-#define FILM_ENGINES 4
+#define FILM_ENGINES 5
 int film_gbui_engine(void);
 void film_gbui_set_engine(int engine);
 void film_gbui_get(film_gboy_settings *s);
 void film_gbui_set(const film_gboy_settings *s);
 
 /* The shot. arm (from film_stage_arm, any task): copies the settings and
- * returns 1 when the shot will be rendered by ZrnoBoy. render (Canon's
+ * returns 1 when the shot will be rendered by ZrnoBoy, Print or Sort. render (Canon's
  * develop task): the whole frame, signed UYVY; row: stride bytes of
  * scratch. Returns 0, or a negative code. */
 int film_gbui_arm(unsigned seed);

@@ -32,7 +32,8 @@ W, H = 360, 240
 SOURCES = [LAB / 'camera' / n for n in ('film_menu.c', 'film_menu.h', 'film_lut.c', 'film_lut.h', 'film_ui.c', 'film_ui.h', 'film_hwcolour.c', 'film_hwcolour.h',
                                         'film_gboy.c', 'film_gboy.h', 'film_gbui.c', 'film_gbui.h',
                                         'film_riso.c', 'film_riso.h', 'film_rsui.c', 'film_rsui.h',
-                                        'film_grade.c', 'film_grade.h', 'film_grui.c', 'film_grui.h')] + \
+                                        'film_grade.c', 'film_grade.h', 'film_grui.c', 'film_grui.h',
+                                        'film_sort.c', 'film_sort.h', 'film_soui.c', 'film_soui.h')] + \
           [LAB / 'tools' / 'menu_patch.py', LAB / 'tools' / 'osd_patch.py'] + sorted((LAB / 'tools' / 'menu_sim').glob('*.c'))
 
 
@@ -80,7 +81,7 @@ def build():
     menu = (LAB / 'camera' / 'film_menu.c').read_text().replace('(int)"', '(long)"')
     (tree / 'core' / 'film_menu.c').write_text(menu)
     shutil.copy2(LAB / 'camera' / 'film_menu.h', tree / 'include' / 'film_menu.h')
-    for n in ('film_lut.h', 'film_print.h', 'film_ui.h', 'film_queue.h', 'film_colour.h', 'film_gboy.h', 'film_gbui.h', 'film_riso.h', 'film_rsui.h', 'film_grade.h', 'film_grui.h'):
+    for n in ('film_lut.h', 'film_print.h', 'film_ui.h', 'film_queue.h', 'film_colour.h', 'film_gboy.h', 'film_gbui.h', 'film_riso.h', 'film_rsui.h', 'film_grade.h', 'film_grui.h', 'film_sort.h', 'film_soui.h'):
         shutil.copy2(LAB / 'camera' / n, tree / 'include' / n)
 
     objs = OUT / 'obj'
@@ -96,7 +97,8 @@ def build():
     jobs = [(tree / 'core/gui_menu.c', chdk_flags), (tree / 'core/gui_draw.c', chdk_flags),
             (tree / 'lib/font/rbf_font.c', chdk_flags), (tree / 'lib/font/font_8x16.c', chdk_flags), (tree / 'platform/g12/platform_palette.c', chdk_flags),
             (tree / 'core/film_menu.c', chdk_flags), (LAB / 'camera/film_ui.c', chdk_flags), (sim / 'sim_chdk.c', chdk_flags + osd_set),
-            (LAB / 'camera/film_gbui.c', chdk_flags + ['-DFILM_GBUI_SYNC_LIVE']), (LAB / 'camera/film_rsui.c', chdk_flags), (LAB / 'camera/film_grui.c', chdk_flags)]
+            (LAB / 'camera/film_gbui.c', chdk_flags + ['-DFILM_GBUI_SYNC_LIVE']), (LAB / 'camera/film_rsui.c', chdk_flags), (LAB / 'camera/film_grui.c', chdk_flags),
+            (LAB / 'camera/film_soui.c', chdk_flags)]
     # CHDK's shooting-screen OSD and its configuration defaults (the camera
     # side in sim_osd.c). The simulator keeps its own conf_save, which
     # writes nothing.
@@ -105,7 +107,7 @@ def build():
     lut_flags = ['-O1', '-g', '-w', '-I' + str(LAB / 'tests/lut_stubs'), '-I' + str(LAB / 'tests/native_stubs'), '-I' + str(LAB / 'camera')]
     jobs += [(sim / 'sim_lut.c', lut_flags), (sim / 'sim_io.c', ['-O1', '-g', '-Wall'])]
     jobs += [(LAB / 'camera' / n, ['-O2']) for n in ('film_colour.c', 'film_retro.c', 'film_toy.c', 'film_print.c', 'film_grain.c', 'film_bloom.c')]
-    jobs += [(LAB / 'camera' / n, ['-O2', '-I' + str(LAB / 'camera')]) for n in ('film_gboy.c', 'film_riso.c', 'film_grade.c')]
+    jobs += [(LAB / 'camera' / n, ['-O2', '-I' + str(LAB / 'camera')]) for n in ('film_gboy.c', 'film_riso.c', 'film_grade.c', 'film_sort.c')]
     outs = []
     for src, flags in jobs:
         o = objs / (src.parent.name + '_' + src.stem + '.o')

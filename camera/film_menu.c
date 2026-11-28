@@ -20,6 +20,7 @@
 #include "film_gbui.h"
 #include "film_rsui.h"
 #include "film_grui.h"
+#include "film_soui.h"
 #include "film_menu.h"
 #include "film_ui.h"
 #include "film_queue.h"
@@ -191,6 +192,28 @@ static CMenuItem film_grade_menu_items[] = {
     MENU_ITEM(0x51,LANG_MENU_BACK, MENUITEM_UP, 0, 0),
     {0}
 };
+/* The Sort engine's rows, after the same first four: which way the
+ * streaks run, what they are sorted by, which tones are sorted, how many
+ * and how far. Sort has no live picture: SET on its rows does nothing, as
+ * on Film's effects, which are also added after the shot. */
+static CMenuItem film_sort_menu_items[] = {
+    MENU_ITEM(0x28,"Re-develop photo", MENUITEM_PROC, module_run, "redev.flt"),
+    MENU_ITEM(0x5f,"Processing", MENUITEM_ENUM, film_lut_menu_processing, 0),
+    MENU_ITEM(0x5f,"Look", MENUITEM_ENUM, film_lut_menu_look, 0),
+    MENU_ITEM(0x5f,"Engine", MENUITEM_ENUM, film_gbui_menu_engine, 0),
+    MENU_ITEM(0x5f,"Direction", MENUITEM_ENUM, film_soui_menu_direction, 0),
+    MENU_ITEM(0x5f,"Sort by", MENUITEM_ENUM, film_soui_menu_key, 0),
+    MENU_ITEM(0x5f,"Range", MENUITEM_ENUM, film_soui_menu_range, 0),
+    MENU_ITEM(0x5f,"Amount", MENUITEM_ENUM, film_soui_menu_amount, 0),
+    MENU_ITEM(0x5f,"Length", MENUITEM_ENUM, film_soui_menu_length, 0),
+    MENU_ITEM(0x28,"Save as new look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_SAVE),
+    MENU_ITEM(0x28,"Update look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_UPDATE),
+    MENU_ITEM(0x28,"Rename look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_RENAME),
+    MENU_ITEM(0x28,"Delete look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_DELETE),
+    MENU_ITEM(0x28,"Settings", MENUITEM_SUBMENU, &film_settings_menu, 0),
+    MENU_ITEM(0x51,LANG_MENU_BACK, MENUITEM_UP, 0, 0),
+    {0}
+};
 static CMenuItem *riso_rows(void)
 {
     unsigned st = film_rsui_style();
@@ -211,7 +234,7 @@ void film_menu_prepare(void)
     film_lut_look_disarm();
     preview_item = 0;               /* opened afresh: a preview left by another way out is over */
     film_lut_menu.menu = (film_gboy_engine() ? film_gboy_menu_items : film_riso_engine() ? riso_rows() :
-                          film_grade_engine() ? film_grade_menu_items : film_lut_menu_items) +
+                          film_grade_engine() ? film_grade_menu_items : film_sort_engine() ? film_sort_menu_items : film_lut_menu_items) +
                          !camera_info.state.mode_play;
 }
 
@@ -443,7 +466,8 @@ static int row_icon(const CMenuItem *m)
 enum {ART_REDEVELOP,ART_PROCESSING,ART_LOOK,ART_LUT,ART_SHARPEN,ART_STAMP_SHOWS,ART_STAMP_TEXT,ART_SAVE,ART_UPDATE,ART_RENAME,ART_DELETE,ART_SETTINGS,ART_BACK,ART_INDICATOR,ART_LEDS,ART_SBUTTON,ART_CHDK,
      ART_ENGINE,ART_PALETTE,ART_FRAME,ART_CONTRAST,ART_BRIGHTNESS,ART_EDGES,ART_DITHER,ART_RESOLUTION,
      ART_INKS,ART_SEPARATION,ART_SCREEN,ART_NOISE,ART_REGISTER,ART_FLAWS,ART_PAPER,ART_LIVE,ART_STYLE,
-     ART_GRADE,ART_CURVE,ART_BALANCE,ART_SATURATION,ART_HUE,ART_SPLIT,ART_MONO,ART_RESET,ART_COUNT};
+     ART_GRADE,ART_CURVE,ART_BALANCE,ART_SATURATION,ART_HUE,ART_SPLIT,ART_MONO,ART_RESET,
+     ART_DIRECTION,ART_SORTBY,ART_LENGTH,ART_COUNT};
 static const char menu_art[ART_COUNT][FILM_UI_ICON_H][FILM_UI_ICON_W + 1] = {
     { /* redevelop */
         "...WWWWO.....",
@@ -948,7 +972,43 @@ static const char menu_art[ART_COUNT][FILM_UI_ICON_H][FILM_UI_ICON_W + 1] = {
         ".W...........",
         ".W........W..",
         "..WW.....W...",
-        "....WWWWW...."}
+        "....WWWWW...."},
+    { /* direction: arrows four ways */
+        "......O......",
+        ".....OOO.....",
+        "......W......",
+        "..O...W...O..",
+        ".OO...W...OO.",
+        "OOWWWWWWWWWOO",
+        ".OO...W...OO.",
+        "..O...W...O..",
+        "......W......",
+        ".....OOO.....",
+        "......O......"},
+    { /* sort by: bars in order, the tallest orange */
+        "..........OO.",
+        "..........OO.",
+        "..........OO.",
+        ".......WW.OO.",
+        ".......WW.OO.",
+        ".......WW.OO.",
+        "....WW.WW.OO.",
+        "....WW.WW.OO.",
+        ".WW.WW.WW.OO.",
+        ".WW.WW.WW.OO.",
+        ".WW.WW.WW.OO."},
+    { /* length: a measured streak */
+        ".............",
+        ".............",
+        "O...........O",
+        "O...........O",
+        "O...........O",
+        "OWWWWWWWWWWWO",
+        "O...........O",
+        "O...........O",
+        "O...........O",
+        ".............",
+        "..g.g.g.g.g.."}
 };
 
 static void draw_art(int x, int y, int art, color white, color orange, color grey)
@@ -975,7 +1035,9 @@ static int row_art(const CMenuItem *m)
         {film_rsui_menu_noise, ART_NOISE}, {film_rsui_menu_register, ART_REGISTER}, {film_rsui_menu_flaws, ART_FLAWS},
         {film_rsui_menu_paper, ART_PAPER}, {film_gbui_menu_live, ART_LIVE}, {film_rsui_menu_style, ART_STYLE},
         {film_rsui_menu_palette, ART_PALETTE},
-        {film_grui_menu_slot, ART_GRADE}, {film_grui_menu_colour, ART_HUE}, {film_grui_menu_hsl, ART_HUE}};
+        {film_grui_menu_slot, ART_GRADE}, {film_grui_menu_colour, ART_HUE}, {film_grui_menu_hsl, ART_HUE},
+        {film_soui_menu_direction, ART_DIRECTION}, {film_soui_menu_key, ART_SORTBY}, {film_soui_menu_range, ART_CURVE},
+        {film_soui_menu_amount, ART_CONTRAST}, {film_soui_menu_length, ART_LENGTH}};
     static const int actions[] = {ART_SAVE, ART_UPDATE, ART_RENAME, ART_DELETE};   /* FILM_LOOK_* order */
     unsigned i;
     switch (m->type & MENUITEM_MASK) {
@@ -1235,7 +1297,7 @@ static int preview_row(const CMenuItem *m)
  * the engine (the Look row too, as a look may switch the engine). */
 static int item_gboy(const CMenuItem *m)
 {
-    return m && film_engine_alt() && !film_grade_engine();
+    return m && film_engine_alt() && !film_grade_engine() && !film_sort_engine();
 }
 
 gui_handler filmPreviewGuiHandler = { GUI_MODE_MENU, preview_draw, preview_kbd, preview_close, 0, 0 };

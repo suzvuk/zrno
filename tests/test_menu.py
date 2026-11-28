@@ -45,6 +45,7 @@ ROWS = 23                                            # items in camera/film_menu
 GBOY_ROWS = 16                                       # the ZrnoBoy engine's items outside the gallery
 RISO_ROWS = 17                                       # the Print engine's items outside the gallery (Riso style)
 GRADE_ROWS = 32                                      # the Grade engine's items outside the gallery
+SORT_ROWS = 14                                       # the Sort engine's items outside the gallery
 
 def cursor(sim):
     # The strip at the row's right end, between the value card and the
@@ -472,6 +473,35 @@ sim.send('down'); sim.send('down')                                   # Look, Eng
 assert cursor(sim) == engine_row
 sim.send('shoot')
 assert sim.state == 'OK Shooting screen' and not set(sim.idx[1:]) & set(GB), 'a picture-engine screen under Grade'
+# Sort: its own rows with an icon on each, the cursor kept on Engine;
+# SORT.CFG stores them; Amount and Length stop at their ends; no
+# picture-engine screen on the shooting screen (Sort is added after the shot).
+sim.send('s'); sim.send('down'); sim.send('down')                    # Look, Engine
+sim.send('right')                                                    # Engine: Sort
+assert sim.state == 'OK Zrno menu' and cursor(sim) == engine_row, sim.state
+for i in range(SORT_ROWS):
+    assert BG in icon_column(sim), f'no icon on Sort row {i}'
+    sim.send('down')
+assert cursor(sim) == engine_row, f'{SORT_ROWS} Sort rows expected'
+def sort_cfg():
+    for _ in range(4): sim.send('down'); sim.send('up')              # a second passes: stored
+    cfg = (sim.work / 'A/CHDK/FILM/SORT.CFG').read_bytes()
+    assert len(cfg) == 16 and cfg[:8] == b'G12SO01\0', cfg[:10]
+    return cfg
+sim.send('down'); sim.send('right')                                  # Direction: Down to Up
+sim.send('down'); sim.send('right')                                  # Sort by: Hue
+sim.send('down'); sim.send('left')                                   # Range: Highlights wraps to Edges
+sim.send('down')
+for _ in range(5): sim.send('right')                                 # Amount: Mid up to Max, and stays
+sim.send('down')
+for _ in range(5): sim.send('left')                                  # Length: Long down to Short, and stays
+cfg = sort_cfg()
+assert list(cfg[8:13]) == [3, 1, 3, 3, 0], list(cfg[8:13])
+for _ in range(7): sim.send('up')                                    # Length up to Processing (the rows unscrolled)
+sim.send('down'); sim.send('down')                                   # Look, Engine
+assert cursor(sim) == engine_row
+sim.send('shoot')
+assert sim.state == 'OK Shooting screen' and not set(sim.idx[1:]) & set(GB), 'a picture-engine screen under Sort'
 sim.send('s'); sim.send('down'); sim.send('down')                    # Look, Engine
 sim.send('right')                                                    # Engine back to Film
 for i in range(ROWS - 2):
@@ -576,4 +606,4 @@ for i in range(4):
     g = 10 + 40 * i
     assert list(new[g:g + 14]) == [i + 1 + (i == 1)] + [0] * 9 + [3, 0, 3, 0] and new[g + 14] == 254, (i, list(new[g:g + 40]))
     assert list(new[g + 37:g + 40]) == [0, 0, 0], (i, list(new[g + 37:g + 40]))
-print(f'Zrno menu simulator: menu font descenders complete, bean logo in the title, {ROWS} items reachable, cursor {height} px tall and on screen, known colours only, wrap-around, an icon on every row (dark on the cursor), CHDK menu and MENU reach CHDK on an erased screen, Back to <ALT>, S returns, a half-press leaving the menu, Settings and a preview, Settings submenu in the theme without an erase, look preview (SET on LUT: card over the live view, left/right and back dial step, SET/MENU back to the row; not in the gallery or with no looks), looks in every engine (a ZrnoBoy look stored with its engine and recalled from Film onto the ZrnoBoy rows, the cursor kept on Look, the second row; the Look preview swapping the ZrnoBoy screen and the Canon live view as the engine of the look changes), Re-develop only in the gallery, Print settings carried over from ZRNOPRNT.CFG, the Engine row switching to the ZrnoBoy rows with its live screen in four shades (mirrored with the frame readable when the screen faces the lens) and preview, then to the Print rows with its live screen in the ink colours (three inks in seven slots and black), preview and stored settings, the six other print styles with their own rows and live screens, the Grade rows (stored values, Blacks, Whites and Black & white, preview over the Canon live view, HSL colour, Reset on a second SET, grades carried over from G12GR01), Live preview Off (the Canon view and the indicator, row previews still shown, stored) and On again, themed developing panel, SAVED and FAILED cards, shooting-screen icon card with its own orange slot and paused state, the CHDK OSD (SD card, battery, temperature, clock) off with only the card drawn and on with the CHDK stock defaults: passed')
+print(f'Zrno menu simulator: menu font descenders complete, bean logo in the title, {ROWS} items reachable, cursor {height} px tall and on screen, known colours only, wrap-around, an icon on every row (dark on the cursor), CHDK menu and MENU reach CHDK on an erased screen, Back to <ALT>, S returns, a half-press leaving the menu, Settings and a preview, Settings submenu in the theme without an erase, look preview (SET on LUT: card over the live view, left/right and back dial step, SET/MENU back to the row; not in the gallery or with no looks), looks in every engine (a ZrnoBoy look stored with its engine and recalled from Film onto the ZrnoBoy rows, the cursor kept on Look, the second row; the Look preview swapping the ZrnoBoy screen and the Canon live view as the engine of the look changes), Re-develop only in the gallery, Print settings carried over from ZRNOPRNT.CFG, the Engine row switching to the ZrnoBoy rows with its live screen in four shades (mirrored with the frame readable when the screen faces the lens) and preview, then to the Print rows with its live screen in the ink colours (three inks in seven slots and black), preview and stored settings, the six other print styles with their own rows and live screens, the Grade rows (stored values, Blacks, Whites and Black & white, preview over the Canon live view, HSL colour, Reset on a second SET, grades carried over from G12GR01), the Sort rows (stored values, Amount and Length stopping at their ends, no picture-engine screen), Live preview Off (the Canon view and the indicator, row previews still shown, stored) and On again, themed developing panel, SAVED and FAILED cards, shooting-screen icon card with its own orange slot and paused state, the CHDK OSD (SD card, battery, temperature, clock) off with only the card drawn and on with the CHDK stock defaults: passed')

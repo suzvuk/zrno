@@ -267,7 +267,7 @@ pub unsafe extern "C" fn fl_set_print_data(p: *const u8, n: usize) -> i32 {
 }
 
 /// Render one of the other engines into the RGBA output. `engine` 1:
-/// ZrnoBoy (7 setting bytes), 2: Print (9), 3: Grade (40 signed). `seed` is
+/// ZrnoBoy (7 setting bytes), 2: Print (9), 3: Grade (40 signed), 4: Sort (5). `seed` is
 /// the grain seed; tv96, av96, iso and ev96 are what the Viewfinder frame
 /// prints (av96 0: none known, the kernel's default is printed). Returns 0, -10 with nothing loaded, -12 without PRINT.BIN, -13
 /// for an unknown engine or settings out of range, or the kernel's error.
@@ -307,6 +307,11 @@ pub unsafe extern "C" fn fl_render_engine(
                 let Some(table) = engines::grade_table(&engines::GradeSettings(v)) else { return -13 };
                 engines::apply_table(&mut s.work, &table);
                 0
+            }
+            4 => {
+                let mut v = [0u8; 5];
+                v.copy_from_slice(core::slice::from_raw_parts(settings, 5));
+                engines::sort(&mut s.work, s.width, s.height, &engines::SortSettings(v), seed)
             }
             _ => -13,
         };

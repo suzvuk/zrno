@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! The camera's other engines on a developed frame: ZrnoBoy
-//! (`film_gboy.c`), Print (`film_riso.c`) and Grade (`film_grade.c`), the
-//! kernels unchanged. The calls follow the camera's own (`film_gbui.c`
+//! (`film_gboy.c`), Print (`film_riso.c`), Grade (`film_grade.c`) and Sort
+//! (`film_sort.c`), the kernels unchanged. The calls follow the camera's own (`film_gbui.c`
 //! `film_gbui_render`, `film_rsui.c`). Grade builds the DIGIC colour table
 //! the camera installs; Canon's develop applies it in hardware, so it is
 //! applied here as `tools/acceptance.py` `digic_grade` emulates it.
@@ -19,6 +19,11 @@ pub struct GboySettings(pub [u8; 7]);
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 pub struct RisoSettings(pub [u8; 9]);
+
+/// `film_sort_settings`: direction, key, range, amount, length.
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct SortSettings(pub [u8; 5]);
 
 /// `film_grade_settings`: 40 signed fields in `film_grade.h` order.
 #[repr(C)]
@@ -85,6 +90,15 @@ extern "C" {
     fn film_grade_min(field: u32) -> i32;
     fn film_grade_max(field: u32) -> i32;
     fn film_grade_table(s: *const GradeSettings, table: *mut u32);
+    fn film_sort_valid(s: *const SortSettings) -> i32;
+    fn film_sort_work_size(width: u32, height: u32) -> usize;
+    fn film_sort_render(frame: *mut u8, width: u32, height: u32, stride: u32, s: *const SortSettings, seed: u32,
+                        work: *mut c_void, work_bytes: usize, progress: Progress) -> i32;
+    fn film_sort_direction_name(v: u32) -> *const u8;
+    fn film_sort_key_name(v: u32) -> *const u8;
+    fn film_sort_range_name(v: u32) -> *const u8;
+    fn film_sort_amount_name(v: u32) -> *const u8;
+    fn film_sort_length_name(v: u32) -> *const u8;
 }
 
 /// `FILM_GBOY_CANVAS_BYTES`: 320 x 240.
@@ -129,6 +143,20 @@ pub fn print(image: &mut [u8], width: usize, height: usize, data: &[u8], s: &Ris
         let bytes = film_riso_work_size(width as u32) + 16;
         let mut work = vec![0u64; bytes / 8 + 1];
         film_riso_render(image.as_mut_ptr(), width as u32, height as u32, (width * 2) as u32, data.as_ptr(), s,
+                         seed ^ 0x5bd1_e995, work.as_mut_ptr() as *mut c_void, bytes, None)
+    }
+}
+
+/// Sort over a signed UYVY frame, in place. Returns -13 for settings out
+/// of range, or the kernel's result.
+pub fn sort(image: &mut [u8], width: usize, height: usize, s: &SortSettings, seed: u32) -> i32 {
+    unsafe {
+        if film_sort_valid(s) == 0 {
+            return -13;
+        }
+        let bytes = film_sort_work_size(width as u32, height as u32);
+        let mut work = vec![0u32; bytes / 4 + 1];
+        film_sort_render(image.as_mut_ptr(), width as u32, height as u32, (width * 2) as u32, s,
                          seed ^ 0x5bd1_e995, work.as_mut_ptr() as *mut c_void, bytes, None)
     }
 }
@@ -247,11 +275,13 @@ pub fn names_json() -> String {
         let variants: Vec<String> = (0..7).map(|st| list(film_riso_variants(st), |v| film_riso_variant_name(st, v))).collect();
         let range: Vec<String> = (0..40).map(|f| format!("[{},{}]", film_grade_min(f), film_grade_max(f))).collect();
         format!(
-            "{{\"palettes\":{},\"frames\":{},\"styles\":{},\"variants\":[{}],\"inks\":{},\"separation\":{},\"screen\":{},\"noise\":{},\"register\":{},\"flaws\":{},\"paper\":{},\"hues\":{},\"monos\":{},\"gradeRange\":[{}]}}",
+            "{{\"palettes\":{},\"frames\":{},\"styles\":{},\"variants\":[{}],\"inks\":{},\"separation\":{},\"screen\":{},\"noise\":{},\"register\":{},\"flaws\":{},\"paper\":{},\"hues\":{},\"monos\":{},\"gradeRange\":[{}],\"sortDirections\":{},\"sortKeys\":{},\"sortRanges\":{},\"sortAmounts\":{},\"sortLengths\":{}}}",
             list(10, |v| film_gboy_palette_name(v)), list(11, |v| film_gboy_frame_name(v)), list(7, |v| film_riso_style_name(v)),
             variants.join(","), list(7, |v| film_riso_inks_name(v)), list(2, |v| film_riso_separation_name(v)),
             list(2, |v| film_riso_screen_name(v)), list(5, |v| film_riso_noise_name(v)), list(4, |v| film_riso_register_name(v)),
             list(4, |v| film_riso_flaws_name(v)), list(3, |v| film_riso_paper_name(v)), list(8, |v| film_grade_hue_name(v)),
-            list(7, |v| film_grade_mono_name(v)), range.join(","))
+            list(7, |v| film_grade_mono_name(v)), range.join(","),
+            list(4, |v| film_sort_direction_name(v)), list(3, |v| film_sort_key_name(v)), list(4, |v| film_sort_range_name(v)),
+            list(4, |v| film_sort_amount_name(v)), list(4, |v| film_sort_length_name(v)))
     }
 }
