@@ -63,6 +63,7 @@ ctest('test_halo_fast',['camera'],['camera/film_colour.c','camera/film_retro.c',
 ctest('test_gboy',['camera'],['camera/film_gboy.c'],True)
 ctest('test_riso',['camera'],['camera/film_riso.c'],True,args=['card/CHDK/FILM/PRINT.BIN'])
 ctest('test_sort',['camera'],['camera/film_sort.c'],True)
+ctest('test_vhs',['camera'],['camera/film_vhs.c'],True)
 ctest('test_grade',['camera'],['camera/film_grade.c'],True,args=[a for a in [os.environ.get('ZRNO_ROM','rom/PRIMARY.BIN')] if (lab/a).exists()])
 ctest('test_graded',['camera'],['camera/film_colour.c','camera/film_retro.c','camera/film_toy.c','camera/film_print.c'],True)
 for name in ['test_uyvy_lut','test_full_map','test_halation','test_grain','test_lut_pack','test_warm','test_installer','test_bloom','test_menu','test_hw_table','test_reloc']:

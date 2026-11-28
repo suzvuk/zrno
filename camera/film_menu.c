@@ -21,6 +21,7 @@
 #include "film_rsui.h"
 #include "film_grui.h"
 #include "film_soui.h"
+#include "film_vhui.h"
 #include "film_menu.h"
 #include "film_ui.h"
 #include "film_queue.h"
@@ -214,6 +215,27 @@ static CMenuItem film_sort_menu_items[] = {
     MENU_ITEM(0x51,LANG_MENU_BACK, MENUITEM_UP, 0, 0),
     {0}
 };
+/* The VHS engine's rows, after the same first four: how worn the tape is,
+ * its recording speed, its colour, the display and its date style. Added after the
+ * shot, like Sort: SET on its rows does nothing. */
+static CMenuItem film_vhs_menu_items[] = {
+    MENU_ITEM(0x28,"Re-develop photo", MENUITEM_PROC, module_run, "redev.flt"),
+    MENU_ITEM(0x5f,"Processing", MENUITEM_ENUM, film_lut_menu_processing, 0),
+    MENU_ITEM(0x5f,"Look", MENUITEM_ENUM, film_lut_menu_look, 0),
+    MENU_ITEM(0x5f,"Engine", MENUITEM_ENUM, film_gbui_menu_engine, 0),
+    MENU_ITEM(0x5f,"Tape", MENUITEM_ENUM, film_vhui_menu_tape, 0),
+    MENU_ITEM(0x5f,"Speed", MENUITEM_ENUM, film_vhui_menu_speed, 0),
+    MENU_ITEM(0x5f,"Colour", MENUITEM_ENUM, film_vhui_menu_colour, 0),
+    MENU_ITEM(0x5f,"Display", MENUITEM_ENUM, film_vhui_menu_display, 0),
+    MENU_ITEM(0x5f,"Date style", MENUITEM_ENUM, film_vhui_menu_style, 0),
+    MENU_ITEM(0x28,"Save as new look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_SAVE),
+    MENU_ITEM(0x28,"Update look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_UPDATE),
+    MENU_ITEM(0x28,"Rename look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_RENAME),
+    MENU_ITEM(0x28,"Delete look", MENUITEM_PROC, film_lut_look_action, FILM_LOOK_DELETE),
+    MENU_ITEM(0x28,"Settings", MENUITEM_SUBMENU, &film_settings_menu, 0),
+    MENU_ITEM(0x51,LANG_MENU_BACK, MENUITEM_UP, 0, 0),
+    {0}
+};
 static CMenuItem *riso_rows(void)
 {
     unsigned st = film_rsui_style();
@@ -234,7 +256,8 @@ void film_menu_prepare(void)
     film_lut_look_disarm();
     preview_item = 0;               /* opened afresh: a preview left by another way out is over */
     film_lut_menu.menu = (film_gboy_engine() ? film_gboy_menu_items : film_riso_engine() ? riso_rows() :
-                          film_grade_engine() ? film_grade_menu_items : film_sort_engine() ? film_sort_menu_items : film_lut_menu_items) +
+                          film_grade_engine() ? film_grade_menu_items : film_sort_engine() ? film_sort_menu_items :
+                          film_vhs_engine() ? film_vhs_menu_items : film_lut_menu_items) +
                          !camera_info.state.mode_play;
 }
 
@@ -467,7 +490,7 @@ enum {ART_REDEVELOP,ART_PROCESSING,ART_LOOK,ART_LUT,ART_SHARPEN,ART_STAMP_SHOWS,
      ART_ENGINE,ART_PALETTE,ART_FRAME,ART_CONTRAST,ART_BRIGHTNESS,ART_EDGES,ART_DITHER,ART_RESOLUTION,
      ART_INKS,ART_SEPARATION,ART_SCREEN,ART_NOISE,ART_REGISTER,ART_FLAWS,ART_PAPER,ART_LIVE,ART_STYLE,
      ART_GRADE,ART_CURVE,ART_BALANCE,ART_SATURATION,ART_HUE,ART_SPLIT,ART_MONO,ART_RESET,
-     ART_DIRECTION,ART_SORTBY,ART_LENGTH,ART_COUNT};
+     ART_DIRECTION,ART_SORTBY,ART_LENGTH,ART_TAPE,ART_COUNT};
 static const char menu_art[ART_COUNT][FILM_UI_ICON_H][FILM_UI_ICON_W + 1] = {
     { /* redevelop */
         "...WWWWO.....",
@@ -1008,7 +1031,19 @@ static const char menu_art[ART_COUNT][FILM_UI_ICON_H][FILM_UI_ICON_W + 1] = {
         "O...........O",
         "O...........O",
         ".............",
-        "..g.g.g.g.g.."}
+        "..g.g.g.g.g.."},
+    { /* tape: a cassette, its reels orange */
+        ".............",
+        "WWWWWWWWWWWWW",
+        "W...........W",
+        "W.OOO...OOO.W",
+        "W.O.O.g.O.O.W",
+        "W.OOO...OOO.W",
+        "W...........W",
+        "W..WWWWWWW..W",
+        "W.W.......W.W",
+        "WWWWWWWWWWWWW",
+        "............."}
 };
 
 static void draw_art(int x, int y, int art, color white, color orange, color grey)
@@ -1037,7 +1072,9 @@ static int row_art(const CMenuItem *m)
         {film_rsui_menu_palette, ART_PALETTE},
         {film_grui_menu_slot, ART_GRADE}, {film_grui_menu_colour, ART_HUE}, {film_grui_menu_hsl, ART_HUE},
         {film_soui_menu_direction, ART_DIRECTION}, {film_soui_menu_key, ART_SORTBY}, {film_soui_menu_range, ART_CURVE},
-        {film_soui_menu_amount, ART_CONTRAST}, {film_soui_menu_length, ART_LENGTH}};
+        {film_soui_menu_amount, ART_CONTRAST}, {film_soui_menu_length, ART_LENGTH},
+        {film_vhui_menu_tape, ART_TAPE}, {film_vhui_menu_speed, ART_RESOLUTION}, {film_vhui_menu_colour, ART_BALANCE},
+        {film_vhui_menu_display, ART_STAMP_SHOWS}, {film_vhui_menu_style, ART_STAMP_TEXT}};
     static const int actions[] = {ART_SAVE, ART_UPDATE, ART_RENAME, ART_DELETE};   /* FILM_LOOK_* order */
     unsigned i;
     switch (m->type & MENUITEM_MASK) {
@@ -1297,7 +1334,7 @@ static int preview_row(const CMenuItem *m)
  * the engine (the Look row too, as a look may switch the engine). */
 static int item_gboy(const CMenuItem *m)
 {
-    return m && film_engine_alt() && !film_grade_engine() && !film_sort_engine();
+    return m && film_engine_alt() && !film_grade_engine() && !film_sort_engine() && !film_vhs_engine();
 }
 
 gui_handler filmPreviewGuiHandler = { GUI_MODE_MENU, preview_draw, preview_kbd, preview_close, 0, 0 };

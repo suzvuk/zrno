@@ -13,6 +13,8 @@ static int grade;
 int film_grade_engine(void){return grade;}
 static int sort;
 int film_sort_engine(void){return sort;}
+static int vhs;
+int film_vhs_engine(void){return vhs;}
 static int ticks,init_calls,polls,latched,close_fd,close_rc,closes;
 long get_property_case(long id,void *p,long n){
  assert(n==2&&(id==49||id==102||id==222||id==300||id==188));
@@ -54,6 +56,8 @@ int main(void){
  gboy=1;for(colors=1;colors<=11;colors++){assert(film_route_reason()==FILM_ROUTE_READY);film_capture_latch();assert(latched);}gboy=0;colors=11;
  /* Sort only moves pixels: any My Colors preset colours them after. */
  sort=1;for(colors=1;colors<=11;colors++){assert(film_route_reason()==FILM_ROUTE_READY);film_capture_latch();assert(latched);}sort=0;colors=11;
+ /* VHS makes its own colours: any My Colors preset takes the route. */
+ vhs=1;for(colors=1;colors<=11;colors++){assert(film_route_reason()==FILM_ROUTE_READY);film_capture_latch();assert(latched);}vhs=0;colors=11;
  colors=0;assert(film_route_reason()==FILM_ROUTE_READY);
  /* Grade is the colour table alone: ready in any drive, aspect and
   * size, My Colors Off and a photo mode still needed, never latched. */

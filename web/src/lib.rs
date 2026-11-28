@@ -267,7 +267,9 @@ pub unsafe extern "C" fn fl_set_print_data(p: *const u8, n: usize) -> i32 {
 }
 
 /// Render one of the other engines into the RGBA output. `engine` 1:
-/// ZrnoBoy (7 setting bytes), 2: Print (9), 3: Grade (40 signed), 4: Sort (5). `seed` is
+/// ZrnoBoy (7 setting bytes), 2: Print (9), 3: Grade (40 signed), 4: Sort (5),
+/// 5: VHS (11: tape, speed, colour, display, date style, then the recorded
+/// month, day, year (low byte first), hour and minute). `seed` is
 /// the grain seed; tv96, av96, iso and ev96 are what the Viewfinder frame
 /// prints (av96 0: none known, the kernel's default is printed). Returns 0, -10 with nothing loaded, -12 without PRINT.BIN, -13
 /// for an unknown engine or settings out of range, or the kernel's error.
@@ -312,6 +314,11 @@ pub unsafe extern "C" fn fl_render_engine(
                 let mut v = [0u8; 5];
                 v.copy_from_slice(core::slice::from_raw_parts(settings, 5));
                 engines::sort(&mut s.work, s.width, s.height, &engines::SortSettings(v), seed)
+            }
+            5 => {
+                let b = core::slice::from_raw_parts(settings, 11);
+                let date = engines::VhsDate { year: u16::from_le_bytes([b[7], b[8]]), month: b[5], day: b[6], hour: b[9], minute: b[10] };
+                engines::vhs(&mut s.work, s.width, s.height, &engines::VhsSettings([b[0], b[1], b[2], b[3], b[4]]), &date, seed)
             }
             _ => -13,
         };

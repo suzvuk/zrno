@@ -41,7 +41,7 @@ static int preview_ok;
 int film_preview_reloadable(void){return preview_ok;}
 #include "../camera/film_hwcolour.c"
 /* ZrnoBoy engine switch (camera/film_gbui.c). */
-static int gboy_engine;                 /* 0 Film, 1 ZrnoBoy, 2 Print, 3 Grade, 4 Sort */
+static int gboy_engine;                 /* 0 Film, 1 ZrnoBoy, 2 Print, 3 Grade, 4 Sort, 5 VHS */
 int film_gboy_engine(void){return gboy_engine==1;}
 int film_grade_engine(void){return gboy_engine==3;}
 int film_engine_alt(void){return gboy_engine!=0;}
@@ -62,8 +62,10 @@ const unsigned *film_grui_build(const unsigned *avoid){
 #include "../camera/film_rsui.h"
 #include "../camera/film_grui.h"
 #include "../camera/film_soui.h"
+#include "../camera/film_vhui.h"
 static film_gboy_settings stub_gboy;
 static film_sort_settings stub_sort;
+static film_vhs_settings stub_vhs;
 static film_riso_settings stub_riso;
 static film_grade_settings stub_grades[FILM_GRUI_SLOTS];
 static int stub_slot,engine_switches;
@@ -75,6 +77,8 @@ void film_rsui_get(film_riso_settings *r){*r=stub_riso;}
 void film_rsui_set(const film_riso_settings *r){stub_riso=*r;}
 void film_soui_get(film_sort_settings *o){*o=stub_sort;}
 void film_soui_set(const film_sort_settings *o){stub_sort=*o;}
+void film_vhui_get(film_vhs_settings *o){*o=stub_vhs;}
+void film_vhui_set(const film_vhs_settings *o){stub_vhs=*o;}
 void film_grui_get(int *slot,film_grade_settings *g){*slot=stub_slot;*g=stub_grades[stub_slot];}
 void film_grui_set(int slot,const film_grade_settings *g){assert(slot>=0&&slot<FILM_GRUI_SLOTS&&film_grade_valid(g));stub_slot=slot;stub_grades[slot]=*g;grade_serial++;}
 #include "../camera/film_lut.c"
@@ -722,6 +726,23 @@ int main(int argc,char **argv) {
    assert(preset_count==1&&presets[0].engine==ENGINE_SORT&&presets[0].sort.direction==2&&!presets[0].sort.key&&presets[0].sort.length==1&&!presets[0].sort.range&&!presets[0].text[0]);
    reset();unlink(LOOKS_FILE);preset_count=0;preset_base=-1;gboy_engine=0;
    puts("Sort looks: saved as direction, sortby, range, amount and length, read back after a restart, recalled with the engine switched, hand-edited lines with values out of range ignored passed"); }
+ /* VHS: the same, with its four rows. */
+ { FILE *f;char line[256];int found=0;const film_vhs_settings want={FILM_VHS_CHEWED,2,FILM_VHS_FADED,FILM_VHS_DISPLAY_TIME,FILM_VHS_STYLE_EUROPE};
+   reset();unlink(LOOKS_FILE);preset_count=0;preset_base=-1;presets_version=presets_saved=0;gboy_engine=5;stub_vhs=want;
+   film_lut_init();
+   film_lut_look_action(FILM_LOOK_SAVE);settled();assert(preset_count==1&&presets[0].engine==ENGINE_VHS&&!strcmp(preset_shown,"Look 1"));
+   f=fopen(LOOKS_FILE,"r");assert(f);
+   while(fgets(line,sizeof line,f))if(!strcmp(line,"Look 1|VHS|tape=2 speed=2 colour=2 display=4 datestyle=2\n"))found=1;
+   fclose(f);assert(found);
+   stub_vhs.display=0;settled();assert(!strcmp(film_lut_menu_look(0,0),"Look 1*")&&!preset_shown[0]);
+   gboy_engine=0;memset(&stub_vhs,0,sizeof stub_vhs);
+   reset();preset_count=0;film_lut_init();assert(preset_count==1&&presets[0].engine==ENGINE_VHS&&!memcmp(&presets[0].vhs,&want,sizeof want));
+   preset_apply(0);assert(gboy_engine==5&&!memcmp(&stub_vhs,&want,sizeof want));
+   f=fopen(LOOKS_FILE,"w");assert(f);fputs("Tape|vhs|tape=1 speed=7 display=2 datestyle=1\n",f);fclose(f);
+   reset();preset_count=0;film_lut_init();
+   assert(preset_count==1&&presets[0].engine==ENGINE_VHS&&presets[0].vhs.tape==1&&!presets[0].vhs.speed&&presets[0].vhs.display==2&&!presets[0].vhs.colour&&presets[0].vhs.style==1);
+   reset();unlink(LOOKS_FILE);preset_count=0;preset_base=-1;gboy_engine=0;
+   puts("VHS looks: saved as tape, speed, colour, display and date style, read back, recalled with the engine switched, hand-edited lines passed"); }
  reset();unlink(LOOKS_FILE);unlink(RETRO_FILE);unlink(STAMP_FILE);preset_count=0;preset_base=-1;gboy_engine=0;
  puts("Looks in every engine: ZrnoBoy, Print and Grade looks saved with their engine and settings (Grade: which grade, its values, sharpening), recalled from any engine with the engine switched and the others' settings kept, '*' and the indicator's tab following the engines' own rows, update, restart, hand-edited lines and 16 full Grade looks in the file passed");
  reset();puts("16-preset menu: each added LUT loads; last-slot persistence and bidirectional wrapping passed");

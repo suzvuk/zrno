@@ -5,9 +5,9 @@
 //! the host as ordinary objects (used by `cargo test`).
 use std::{env, path::PathBuf, process::Command};
 
-const SOURCES: [&str; 10] = [
+const SOURCES: [&str; 11] = [
     "film_colour.c", "film_retro.c", "film_toy.c", "film_print.c", "film_bloom.c", "film_grain.c",
-    "film_gboy.c", "film_riso.c", "film_grade.c", "film_sort.c",
+    "film_gboy.c", "film_riso.c", "film_grade.c", "film_sort.c", "film_vhs.c",
 ];
 
 fn main() {
@@ -41,7 +41,7 @@ fn main() {
         println!("cargo:rustc-link-arg={}", obj.display());
     }
     for h in ["film_colour.h", "film_retro.h", "film_toy.h", "film_print.h", "film_font.h", "film_bloom.h", "film_grain.h",
-              "film_gboy.h", "film_riso.h", "film_grade.h", "film_sort.h"] {
+              "film_gboy.h", "film_riso.h", "film_grade.h", "film_sort.h", "film_vhs.h"] {
         println!("cargo:rerun-if-changed={}", camera.join(h).display());
     }
 }

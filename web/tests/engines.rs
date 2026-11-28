@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! The other engines on a synthetic frame: they run, and a neutral grade's
 //! table, applied as Canon's develop would, leaves the frame nearly as it was.
-use zrno_wasm::engines::{self, Exposure, GboySettings, GradeSettings, RisoSettings, SortSettings};
+use zrno_wasm::engines::{self, Exposure, GboySettings, GradeSettings, RisoSettings, SortSettings, VhsDate, VhsSettings};
 
 const W: usize = 3648;
 const H: usize = 2736;
@@ -85,9 +85,22 @@ fn sort_renders() {
 }
 
 #[test]
+fn vhs_renders() {
+    let date = VhsDate { year: 2026, month: 11, day: 12, hour: 15, minute: 42 };
+    let mut f = frame();
+    assert_eq!(engines::vhs(&mut f, W, H, &VhsSettings([1, 0, 0, 4, 0]), &date, 1234), 0);
+    assert!(f != frame(), "VHS left the frame as it was");
+    let mut g = frame();
+    assert_eq!(engines::vhs(&mut g, W, H, &VhsSettings([1, 0, 0, 4, 0]), &date, 1234), 0);
+    assert!(f == g, "the same seed gave another picture");
+    assert_eq!(engines::vhs(&mut g, W, H, &VhsSettings([0, 0, 0, 0, 3]), &date, 1), -13);
+}
+
+#[test]
 fn names_are_json() {
     let j = engines::names_json();
     assert!(j.starts_with("{\"palettes\":[\"Pea green\""), "{j}");
     assert!(j.contains("\"Light leak\"") && j.contains("\"Text mode\"") && j.contains("\"4 Heavy\""), "{j}");
     assert!(j.contains("\"sortKeys\":[\"Brightness\",\"Hue\",\"Saturation\"]") && j.contains("\"Edges\""), "{j}");
+    assert!(j.contains("\"vhsSpeeds\":[\"SP\",\"LP\",\"EP\"]") && j.contains("\"Date + time\"") && j.contains("\"US short\""), "{j}");
 }

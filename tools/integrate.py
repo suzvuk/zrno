@@ -23,13 +23,13 @@ shutil.copy2(lab/'camera/film_queue.h',root/'include/film_queue.h')
 shutil.copy2(lab/'camera/film_queue.c',root/'core/film_queue.c')
 shutil.copy2(lab/'camera/film_ui.c',root/'core/film_ui.c')
 shutil.copy2(lab/'camera/film_ui.h',root/'include/film_ui.h')
-for name in ['film_raw.c','film_stage.c','film_colour.c','film_retro.c','film_toy.c','film_print.c','film_lut.c','film_grain.c','film_bloom.c','film_menu.c','film_hwcolour.c','film_gboy.c','film_gbui.c','film_riso.c','film_rsui.c','film_grade.c','film_grui.c','film_sort.c','film_soui.c','film_reloc.c']:shutil.copy2(lab/'camera'/name,root/'core'/name)
-for name in ['film_raw.h','film_pipe.h','film_stage.h','film_colour.h','film_retro.h','film_toy.h','film_print.h','film_font.h','film_clock.h','film_lut.h','film_grain.h','film_bloom.h','film_menu.h','film_hwcolour.h','film_compact.h','film_gboy.h','film_gbui.h','film_riso.h','film_rsui.h','film_grade.h','film_grui.h','film_sort.h','film_soui.h','film_reloc.h']:shutil.copy2(lab/'camera'/name,root/'include'/name)
+for name in ['film_raw.c','film_stage.c','film_colour.c','film_retro.c','film_toy.c','film_print.c','film_lut.c','film_grain.c','film_bloom.c','film_menu.c','film_hwcolour.c','film_gboy.c','film_gbui.c','film_riso.c','film_rsui.c','film_grade.c','film_grui.c','film_sort.c','film_soui.c','film_vhs.c','film_vhui.c','film_reloc.c']:shutil.copy2(lab/'camera'/name,root/'core'/name)
+for name in ['film_raw.h','film_pipe.h','film_stage.h','film_colour.h','film_retro.h','film_toy.h','film_print.h','film_font.h','film_clock.h','film_lut.h','film_grain.h','film_bloom.h','film_menu.h','film_hwcolour.h','film_compact.h','film_gboy.h','film_gbui.h','film_riso.h','film_rsui.h','film_grade.h','film_grui.h','film_sort.h','film_soui.h','film_vhs.h','film_vhui.h','film_reloc.h']:shutil.copy2(lab/'camera'/name,root/'include'/name)
 # FILM_HWMASK=1: the experimental hardware Bloom mask (see camera/film_bloom.h).
 # FILM_DEVTRACE=1: research build logging the develop task's messages (film_stage.h).
 if os.environ.get('FILM_DEVTRACE')=='1':edit('include/film_stage.h','#define FILM_STAGE_H','#define FILM_STAGE_H\n#define FILM_DEVTRACE 1')
 if os.environ.get('FILM_HWMASK')=='1':edit('include/film_bloom.h','#define FILM_BLOOM_H','#define FILM_BLOOM_H\n#define FILM_HWMASK 1')
-edit('lib/core/Makefile','$Ousb_remote.o $Oautoiso.o','$Ousb_remote.o $Oautoiso.o $Ofilm_queue.o $Ofilm_ui.o $Ofilm_raw.o $Ofilm_stage.o $Ofilm_colour.o $Ofilm_retro.o $Ofilm_toy.o $Ofilm_print.o $Ofilm_lut.o $Ofilm_grain.o $Ofilm_bloom.o $Ofilm_menu.o $Ofilm_hwcolour.o $Ofilm_gboy.o $Ofilm_gbui.o $Ofilm_riso.o $Ofilm_rsui.o $Ofilm_grade.o $Ofilm_grui.o $Ofilm_sort.o $Ofilm_soui.o $Ofilm_reloc.o')
+edit('lib/core/Makefile','$Ousb_remote.o $Oautoiso.o','$Ousb_remote.o $Oautoiso.o $Ofilm_queue.o $Ofilm_ui.o $Ofilm_raw.o $Ofilm_stage.o $Ofilm_colour.o $Ofilm_retro.o $Ofilm_toy.o $Ofilm_print.o $Ofilm_lut.o $Ofilm_grain.o $Ofilm_bloom.o $Ofilm_menu.o $Ofilm_hwcolour.o $Ofilm_gboy.o $Ofilm_gbui.o $Ofilm_riso.o $Ofilm_rsui.o $Ofilm_grade.o $Ofilm_grui.o $Ofilm_sort.o $Ofilm_soui.o $Ofilm_vhs.o $Ofilm_vhui.o $Ofilm_reloc.o')
 edit('lib/core/Makefile','all: $Olibcore.a','''all: $Olibcore.a
 
 $Ofilm_retro.o: $(core)/film_retro.c
@@ -55,6 +55,9 @@ $Ofilm_riso.o: $(core)/film_riso.c
 \t$(CC) $(CFLAGS) -O2 -finline -marm -nostdinc -fno-builtin -c -o $@ $<
 
 $Ofilm_sort.o: $(core)/film_sort.c
+\t$(CC) $(CFLAGS) -O2 -finline -marm -nostdinc -fno-builtin -c -o $@ $<
+
+$Ofilm_vhs.o: $(core)/film_vhs.c
 \t$(CC) $(CFLAGS) -O2 -finline -marm -nostdinc -fno-builtin -c -o $@ $<
 ''')
 edit('lib/core/Makefile','all: $Olibcore.a','''all: $Olibcore.a

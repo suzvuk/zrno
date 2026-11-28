@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! The camera's other engines on a developed frame: ZrnoBoy
-//! (`film_gboy.c`), Print (`film_riso.c`), Grade (`film_grade.c`) and Sort
-//! (`film_sort.c`), the kernels unchanged. The calls follow the camera's own (`film_gbui.c`
+//! (`film_gboy.c`), Print (`film_riso.c`), Grade (`film_grade.c`), Sort
+//! (`film_sort.c`) and VHS (`film_vhs.c`), the kernels unchanged. The calls follow the camera's own (`film_gbui.c`
 //! `film_gbui_render`, `film_rsui.c`). Grade builds the DIGIC colour table
 //! the camera installs; Canon's develop applies it in hardware, so it is
 //! applied here as `tools/acceptance.py` `digic_grade` emulates it.
@@ -24,6 +24,22 @@ pub struct RisoSettings(pub [u8; 9]);
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 pub struct SortSettings(pub [u8; 5]);
+
+/// `film_vhs_settings`: tape, speed, colour, display, date style.
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct VhsSettings(pub [u8; 5]);
+
+/// `film_vhs_date`: the date and time the camcorder records (month 0: none).
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct VhsDate {
+    pub year: u16,
+    pub month: u8,
+    pub day: u8,
+    pub hour: u8,
+    pub minute: u8,
+}
 
 /// `film_grade_settings`: 40 signed fields in `film_grade.h` order.
 #[repr(C)]
@@ -99,6 +115,15 @@ extern "C" {
     fn film_sort_range_name(v: u32) -> *const u8;
     fn film_sort_amount_name(v: u32) -> *const u8;
     fn film_sort_length_name(v: u32) -> *const u8;
+    fn film_vhs_valid(s: *const VhsSettings) -> i32;
+    fn film_vhs_work_size() -> usize;
+    fn film_vhs_render(frame: *mut u8, width: u32, height: u32, stride: u32, s: *const VhsSettings, date: *const VhsDate,
+                       seed: u32, work: *mut c_void, work_bytes: usize, progress: Progress) -> i32;
+    fn film_vhs_tape_name(v: u32) -> *const u8;
+    fn film_vhs_speed_name(v: u32) -> *const u8;
+    fn film_vhs_colour_name(v: u32) -> *const u8;
+    fn film_vhs_display_name(v: u32) -> *const u8;
+    fn film_vhs_style_name(v: u32) -> *const u8;
 }
 
 /// `FILM_GBOY_CANVAS_BYTES`: 320 x 240.
@@ -158,6 +183,20 @@ pub fn sort(image: &mut [u8], width: usize, height: usize, s: &SortSettings, see
         let mut work = vec![0u32; bytes / 4 + 1];
         film_sort_render(image.as_mut_ptr(), width as u32, height as u32, (width * 2) as u32, s,
                          seed ^ 0x5bd1_e995, work.as_mut_ptr() as *mut c_void, bytes, None)
+    }
+}
+
+/// VHS over a signed UYVY frame, in place (width 640 .. 4096, height 480 ..
+/// 4096). Returns -13 for settings out of range, or the kernel's result.
+pub fn vhs(image: &mut [u8], width: usize, height: usize, s: &VhsSettings, date: &VhsDate, seed: u32) -> i32 {
+    unsafe {
+        if film_vhs_valid(s) == 0 {
+            return -13;
+        }
+        let bytes = film_vhs_work_size();
+        let mut work = vec![0u32; bytes / 4 + 1];
+        film_vhs_render(image.as_mut_ptr(), width as u32, height as u32, (width * 2) as u32, s, date,
+                        seed ^ 0x5bd1_e995, work.as_mut_ptr() as *mut c_void, bytes, None)
     }
 }
 
@@ -275,13 +314,15 @@ pub fn names_json() -> String {
         let variants: Vec<String> = (0..7).map(|st| list(film_riso_variants(st), |v| film_riso_variant_name(st, v))).collect();
         let range: Vec<String> = (0..40).map(|f| format!("[{},{}]", film_grade_min(f), film_grade_max(f))).collect();
         format!(
-            "{{\"palettes\":{},\"frames\":{},\"styles\":{},\"variants\":[{}],\"inks\":{},\"separation\":{},\"screen\":{},\"noise\":{},\"register\":{},\"flaws\":{},\"paper\":{},\"hues\":{},\"monos\":{},\"gradeRange\":[{}],\"sortDirections\":{},\"sortKeys\":{},\"sortRanges\":{},\"sortAmounts\":{},\"sortLengths\":{}}}",
+            "{{\"palettes\":{},\"frames\":{},\"styles\":{},\"variants\":[{}],\"inks\":{},\"separation\":{},\"screen\":{},\"noise\":{},\"register\":{},\"flaws\":{},\"paper\":{},\"hues\":{},\"monos\":{},\"gradeRange\":[{}],\"sortDirections\":{},\"sortKeys\":{},\"sortRanges\":{},\"sortAmounts\":{},\"sortLengths\":{},\"vhsTapes\":{},\"vhsSpeeds\":{},\"vhsColours\":{},\"vhsDisplays\":{},\"vhsStyles\":{}}}",
             list(10, |v| film_gboy_palette_name(v)), list(11, |v| film_gboy_frame_name(v)), list(7, |v| film_riso_style_name(v)),
             variants.join(","), list(7, |v| film_riso_inks_name(v)), list(2, |v| film_riso_separation_name(v)),
             list(2, |v| film_riso_screen_name(v)), list(5, |v| film_riso_noise_name(v)), list(4, |v| film_riso_register_name(v)),
             list(4, |v| film_riso_flaws_name(v)), list(3, |v| film_riso_paper_name(v)), list(8, |v| film_grade_hue_name(v)),
             list(7, |v| film_grade_mono_name(v)), range.join(","),
             list(4, |v| film_sort_direction_name(v)), list(3, |v| film_sort_key_name(v)), list(4, |v| film_sort_range_name(v)),
-            list(4, |v| film_sort_amount_name(v)), list(4, |v| film_sort_length_name(v)))
+            list(4, |v| film_sort_amount_name(v)), list(4, |v| film_sort_length_name(v)),
+            list(3, |v| film_vhs_tape_name(v)), list(3, |v| film_vhs_speed_name(v)), list(3, |v| film_vhs_colour_name(v)),
+            list(5, |v| film_vhs_display_name(v)), list(3, |v| film_vhs_style_name(v)))
     }
 }

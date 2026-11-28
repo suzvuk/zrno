@@ -65,8 +65,8 @@ The first three rows are the same in every engine:
   takes normal stock photos. It is off by default.
 - **Look** holds your saved presets. A preset stores an engine together with
   all of its settings, so you can switch to a favourite style in one step.
-- **Engine** chooses how photos are processed: Film, ZrnoBoy, Print, Grade
-  or Sort. The rows below it belong to the selected engine.
+- **Engine** chooses how photos are processed: Film, ZrnoBoy, Print, Grade,
+  Sort or VHS. The rows below it belong to the selected engine.
 
 ### Using the menu
 
@@ -75,8 +75,8 @@ value. To preview a setting, press SET on its row. The menu hides, and the
 live view shows the setting with a small card. Turn the control dial on the
 back, or press left and right, to try other values. Press SET or MENU to go
 back to the menu. The preview works for the film looks, your saved looks and
-every ZrnoBoy, Print and Grade setting. Film effects and Sort are added
-after the shot, so they do not show in the preview.
+every ZrnoBoy, Print and Grade setting. Film effects, Sort and VHS are
+added after the shot, so they do not show in the preview.
 
 A half-press of the shutter button, or pressing S again, closes the menu so
 you can shoot right away. Press MENU to open CHDK's own menu.
@@ -172,6 +172,21 @@ view shows the normal picture.
 | Amount | Sets how much of the photo is sorted. |
 | Length | Sets how long the streaks can be, from Short to Full. The lengths vary a little on every shot. |
 
+### VHS
+
+VHS turns the photo into a frame of a home video tape played on a VCR. The
+picture becomes soft, the colours smear sideways, and noise runs along the
+lines. A worn tape adds white specks, a wobble and a tracking band. The
+look is added after the shot, so the live view shows the normal picture.
+
+| Setting | What it does |
+| --- | --- |
+| Tape | Sets how worn the tape is: Good, Worn or Chewed. |
+| Speed | Selects the recording speed. SP is the sharpest, LP and EP are softer and noisier. |
+| Colour | Selects the colour of the tape: Natural, Warm or Faded. |
+| Display | Records the date of the shot into the picture, as a camcorder does, with or without the time. It can also show the VCR's PLAY. |
+| Date style | Writes the date the American way (`NOV. 12 2026` or `NOV 12.26`) or the European way (`12.11.2026`). |
+
 ### Settings
 
 The **Settings** rows at the bottom of the menu belong to the camera, not to
@@ -200,7 +215,7 @@ More details are in [docs/FEATURES.md](docs/FEATURES.md).
 - [Features](docs/FEATURES.md) describes the menu, the looks and effects,
   and the files on the memory card. The other engines have their own pages:
   [Grade](docs/GRADE.md), [ZrnoBoy](docs/ZRNOBOY.md),
-  [Print](docs/PRINT.md) and [Sort](docs/SORT.md).
+  [Print](docs/PRINT.md), [Sort](docs/SORT.md) and [VHS](docs/VHS.md).
 - [Building](docs/BUILDING.md) explains how to build Zrno from source, run
   the tests and make a release.
 - [Architecture](docs/ARCHITECTURE.md) explains how Zrno connects to the

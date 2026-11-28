@@ -223,6 +223,7 @@ footer a { color: var(--muted); }
     <div class="panel" id="panel-2" hidden></div>
     <div class="panel" id="panel-3" hidden></div>
     <div class="panel" id="panel-4" hidden></div>
+    <div class="panel" id="panel-5" hidden></div>
     <p class="note" id="engine-note"></p>
   </section>
 
@@ -303,7 +304,7 @@ const EFFECTS = [
   ['dust', 'Dust & scratches', 'D'],
 ];
 const STAMPS = ['Off', 'Bottom right', 'Bottom left', 'Top right', 'Top left'];
-const ENGINES = ['Film', 'ZrnoBoy', 'Print', 'Grade', 'Sort'];
+const ENGINES = ['Film', 'ZrnoBoy', 'Print', 'Grade', 'Sort', 'VHS'];
 const GRADE_NEUTRAL = Array.from({ length: 40 }, (_, i) => (i === 10 || i === 12 ? 3 : 0));
 const SHARP_NAMES = ['Original', 'Soft', 'Off', 'Crisp'];
 const HCOL_NAMES = ['Red', 'Amber'];
@@ -312,13 +313,14 @@ const SMODES = ["'YY MM DD", "DD MM 'YY", 'Text'];
 const s = {
   look: 'PORTRA.LUT', halation: 2, bloom: 1, soft: 0, grain: 1, vignette: 1, leaks: 0, toy: 0, dust: 1,
   stamp: 1, smode: 0, stext: 'ZRNO', seed: 0x2f6e8a1d, view: 0, zoom: 0, temp: 0, tint: 0, dest: 0,
-  // Engine: 0 Film, 1 ZrnoBoy, 2 Print, 3 Grade, 4 Sort, with each engine's settings
-  // as the camera stores them (film_gboy.h, film_riso.h, film_grade.h, film_sort.h).
+  // Engine: 0 Film, 1 ZrnoBoy, 2 Print, 3 Grade, 4 Sort, 5 VHS, with each engine's settings
+  // as the camera stores them (film_gboy.h, film_riso.h, film_grade.h, film_sort.h, film_vhs.h).
   engine: 0,
   gboy: [0, 1, 7, 3, 2, 1, 0],              // palette, frame, contrast, brightness, edges, dither, resolution
   riso: [0, 0, 0, 2, 2, 3, 0, 0, 0],        // inks, separation, screen, noise, register, flaws, paper, style, variant
   grade: GRADE_NEUTRAL.slice(), gradeSlot: 0, hsl: 0,
   sort: [2, 0, 0, 1, 2],                    // direction, sort by, range, amount, length (film_soui.c's defaults)
+  vhs: [1, 0, 0, 2, 0],                     // tape, speed, colour, display, date style (film_vhui.c's defaults)
   sharp: 0, hcol: 0,                        // Sharpening and Halation colour: the camera's, not shown here
 };
 let source = { kind: 'chart', date: null, wb: null, ms: 0, name: 'Test chart' };
@@ -402,6 +404,13 @@ function stampText() {
   return s.smode === 0 ? `'${p(y % 100)} ${p(mo)} ${p(d)}` : `${p(d)} ${p(mo)} '${p(y % 100)}`;
 }
 function label(file) { return LOOKS.find((l) => l[0] === file)[1]; }
+// VHS's settings and the date and time the camcorder records (the shot's, as the stamp's), as engines.rs takes them.
+function vhsValues() {
+  const { y, mo, d } = stampDate();
+  const t = source.date && /^\d{4}:\d{2}:\d{2}[ T](\d{2}):(\d{2})/.exec(source.date), n = new Date();
+  const [hh, mm] = t ? [+t[1], +t[2]] : [n.getHours(), n.getMinutes()];
+  return [...s.vhs, mo, d, y & 255, y >> 8, hh, mm];
+}
 
 function sync() {
   for (const [key] of EFFECTS) markSegmented($('seg-' + key), s[key]);
@@ -527,7 +536,7 @@ function requestRender() {
       type: 'render', id: renderId, seq: loadedSeq, mode: s.view, look: s.look, text: stampText(),
       settings: { halation: s.halation, bloom: s.bloom, soft: s.soft, grain: s.grain, vignette: s.vignette, leaks: s.leaks,
         toy: s.toy, dust: s.dust, dustDark: DARK_DUST.has(s.look) ? 1 : 0, stamp: s.stamp, seed: s.seed },
-      engine: s.engine, values: [null, s.gboy, s.riso, s.grade, s.sort][s.engine] || [], exposure: source.exposure || null,
+      engine: s.engine, values: [null, s.gboy, s.riso, s.grade, s.sort, vhsValues()][s.engine] || [], exposure: source.exposure || null,
     });
   }, 40);
 }
@@ -683,7 +692,7 @@ navigator.usb?.addEventListener('disconnect', (e) => {
 });
 
 // Engines ----------------------------------------------------------------------
-// ZrnoBoy, Print, Grade and Sort render with the camera's kernels (engines.rs);
+// ZrnoBoy, Print, Grade, Sort and VHS render with the camera's kernels (engines.rs);
 // their labels and ranges come from the kernels too (`names`, sent by the
 // worker). Film keeps the LUT, Effects and Date stamp sections.
 let names = null;
@@ -744,7 +753,7 @@ function sub(parent, text) { const d = document.createElement('div'); d.classNam
 const RISO_STYLE_DEFAULTS = [[2, 2, 3], [0, 2, 0], [0, 0, 0], [1, 2, 1], [3, 0, 2], [0, 1, 0], [0, 0, 0]];
 function buildEngines() {
   segmented($('engine'), ENGINES, 'engine', requestRender);
-  const n = names, g = $('panel-0'), b = $('panel-1'), p = $('panel-2'), r = $('panel-3'), o = $('panel-4');
+  const n = names, g = $('panel-0'), b = $('panel-1'), p = $('panel-2'), r = $('panel-3'), o = $('panel-4'), t = $('panel-5');
   selectControl(g, 'Sharpening', SHARP_NAMES, () => s.sharp, (v) => { s.sharp = v; });
   segControl(g, 'Halation colour', HCOL_NAMES, () => s.hcol, (v) => { s.hcol = v; });
   // ZrnoBoy, in the camera menu's order.
@@ -799,6 +808,12 @@ function buildEngines() {
   selectControl(o, 'Range', n.sortRanges, () => s.sort[2], (v) => { s.sort[2] = v; });
   segControl(o, 'Amount', n.sortAmounts, () => s.sort[3], (v) => { s.sort[3] = v; });
   selectControl(o, 'Length', n.sortLengths, () => s.sort[4], (v) => { s.sort[4] = v; });
+  // VHS, in the camera menu's order.
+  segControl(t, 'Tape', n.vhsTapes, () => s.vhs[0], (v) => { s.vhs[0] = v; });
+  segControl(t, 'Speed', n.vhsSpeeds, () => s.vhs[1], (v) => { s.vhs[1] = v; });
+  segControl(t, 'Colour', n.vhsColours, () => s.vhs[2], (v) => { s.vhs[2] = v; });
+  selectControl(t, 'Display', n.vhsDisplays, () => s.vhs[3], (v) => { s.vhs[3] = v; });
+  segControl(t, 'Date style', n.vhsStyles, () => s.vhs[4], (v) => { s.vhs[4] = v; });
 }
 function syncEngine() {
   if (!names) return;
@@ -812,12 +827,14 @@ function syncEngine() {
     'Print replaces the frame with its print. Each style has its own noise, register and flaws.',
     'Grade builds the colour table the camera installs, applied here as Canon\'s develop does. Grade shots on the camera make no backup, so here it grades backups from the other engines.',
     'Sort moves the photo\'s own pixels into sorted streaks. Range picks which tones are sorted, Amount how many of them. With Edges, runs stop at sharp steps in brightness. The streaks\' lengths vary with the grain seed.',
+    'VHS turns the photo into a frame of home video tape. The date is recorded into the tape, as a camcorder records it: the shot\'s own date and time, as the date stamp takes them. PLAY is the VCR\'s, added clean. The noise and the tape\'s faults vary with the grain seed.',
   ][s.engine];
 }
 function engineSummary() {
   if (s.engine === 1) return `ZRNOBOY ${names.palettes[s.gboy[0]]} · ${names.frames[s.gboy[1]]}`;
   if (s.engine === 2) return `PRINT ${names.styles[s.riso[7]]}` + (s.riso[7] ? ` · ${(names.variants[s.riso[7]] || [])[s.riso[8]] || ''}` : ` · ${names.inks[s.riso[0]]}`);
   if (s.engine === 4) return `SORT ${names.sortDirections[s.sort[0]]} · ${names.sortKeys[s.sort[1]]} · ${names.sortRanges[s.sort[2]]}`;
+  if (s.engine === 5) return `VHS ${names.vhsTapes[s.vhs[0]]} · ${names.vhsSpeeds[s.vhs[1]]} · ${names.vhsColours[s.vhs[2]]}`;
   return `GRADE ${s.gradeSlot + 1}`;
 }
 function engineMenu() {
@@ -835,7 +852,7 @@ function engineMenu() {
 // Looks --------------------------------------------------------------------------
 // The camera's saved looks, A/CHDK/FILM/LOOKS.TXT (film_lut.c presets_*):
 // one per line, "Name|LUT file|key=value ...|stamp text" for Film and
-// "Name|ZrnoBoy|...", "Name|Print|...", "Name|Grade|...", "Name|Sort|..." for the others; at
+// "Name|ZrnoBoy|...", "Name|Print|...", "Name|Grade|...", "Name|Sort|...", "Name|VHS|..." for the others; at
 // most 16; names up to 20 printable characters. A look is applied to the
 // open photo with a click; saving, updating, renaming and deleting write the
 // file back to the camera and leave LOOKSRLD.TXT, which tells Zrno to read
@@ -881,7 +898,7 @@ function parseLooks(text) {
     if (f.length < 3 || items.length >= LOOKS_MAX) continue;
     const name = f[0].trim(), second = f[1].trim();
     if (!name || !second || second.length > 12) continue;
-    const kind = ['zrnoboy', 'print', 'grade', 'sort'].indexOf(lower(second)) + 1;
+    const kind = ['zrnoboy', 'print', 'grade', 'sort', 'vhs'].indexOf(lower(second)) + 1;
     const kv = {};
     for (const tok of f[2].split(/[\s,]+/)) { const i = tok.indexOf('='); if (i > 0) kv[lower(tok.slice(0, i))] = tok.slice(i + 1); }
     items.push({ name, line, kind, file: kind ? '' : second.toUpperCase(), kv, text: f.slice(3).join('|') });
@@ -899,6 +916,7 @@ const num = (v, lo, hi, fallback) => (v !== undefined && /^[+-]?\d{1,4}$/.test(v
 const STAMP_TOKENS = ['Off', 'BottomRight', 'BottomLeft', 'TopRight', 'TopLeft'], SMODE_TOKENS = ['YYMMDD', 'DDMMYY', 'Text'];
 const FILM_KEYS = ['halation', 'bloom', 'soft', 'sharpening', 'grain', 'vignette', 'leaks', 'toy', 'dust', 'stamp', 'shows', 'halationcolour'];
 const GBOY_KEYS = [['palette', 0, 10], ['frame', 1, 11], ['resolution', 6, 2], ['contrast', 2, 16], ['brightness', 3, 7], ['edges', 4, 4], ['dither', 5, 2]];
+const VHS_KEYS = [['tape', 0, 3], ['speed', 1, 3], ['colour', 2, 3], ['display', 3, 5], ['datestyle', 4, 3]];
 const SORT_KEYS = [['direction', 0, 4], ['sortby', 1, 3], ['range', 2, 4], ['amount', 3, 4], ['length', 4, 4]];
 const RISO_KEYS = [['style', 7, 7], ['palette', 8, 255], ['inks', 0, 7], ['separation', 1, 2], ['screen', 2, 2], ['noise', 3, 5], ['register', 4, 4], ['flaws', 5, 4], ['paper', 6, 3]];
 function gradeKey(f) {
@@ -927,6 +945,9 @@ function lookState(it) {
     st.riso = [0, 0, 0, 2, 2, 3, 0, 0, 0];
     for (const [k, at, count] of RISO_KEYS) st.riso[at] = num(kv[k], 0, count - 1, st.riso[at]);
     if (names && st.riso[8] >= (names.variants[st.riso[7]] || []).length) st.riso[8] = 0;
+  } else if (it.kind === 5) {
+    st.vhs = [0, 0, 0, 0, 0];                // a setting left out takes its first value, as on the camera
+    for (const [k, at, count] of VHS_KEYS) st.vhs[at] = num(kv[k], 0, count - 1, st.vhs[at]);
   } else if (it.kind === 4) {
     st.sort = [0, 0, 0, 0, 0];               // a setting left out takes its first value, as on the camera
     for (const [k, at, count] of SORT_KEYS) st.sort[at] = num(kv[k], 0, count - 1, st.sort[at]);
@@ -944,6 +965,7 @@ function lookRest(st) {
   if (st.engine === 1) return 'ZrnoBoy|' + GBOY_KEYS.map(([k, at]) => `${k}=${st.gboy[at]}`).join(' ');
   if (st.engine === 2) return 'Print|' + RISO_KEYS.map(([k, at]) => `${k}=${st.riso[at]}`).join(' ');
   if (st.engine === 4) return 'Sort|' + SORT_KEYS.map(([k, at]) => `${k}=${st.sort[at]}`).join(' ');
+  if (st.engine === 5) return 'VHS|' + VHS_KEYS.map(([k, at]) => `${k}=${st.vhs[at]}`).join(' ');
   if (st.engine === 3) {
     let out = `Grade|grade=${st.gradeSlot + 1} sharpening=${SHARP_NAMES[st.sharp]}`;
     for (let f = 0; f < 40; f++) if (st.grade[f] !== GRADE_NEUTRAL[f]) out += ` ${gradeKey(f)}=${st.grade[f] > 0 && names.gradeRange[f][0] < 0 ? '+' : ''}${st.grade[f]}`;
@@ -958,12 +980,12 @@ function lookRest(st) {
 function currentState() {
   return { engine: s.engine, look: s.look, halation: s.halation, bloom: s.bloom, soft: s.soft, grain: s.grain, vignette: s.vignette,
     leaks: s.leaks, toy: s.toy, dust: s.dust, sharp: s.sharp, stamp: s.stamp, smode: s.smode, stext: s.stext, hcol: s.hcol,
-    gboy: s.gboy, riso: s.riso, grade: s.grade, gradeSlot: s.gradeSlot, sort: s.sort };
+    gboy: s.gboy, riso: s.riso, grade: s.grade, gradeSlot: s.gradeSlot, sort: s.sort, vhs: s.vhs };
 }
 const itemRest = (it) => lookRest({ ...currentState(), ...lookState(it) });
 function applyLook(it) {
   const st = lookState(it);
-  for (const k of ['gboy', 'riso', 'grade', 'sort']) if (st[k]) st[k] = st[k].slice();
+  for (const k of ['gboy', 'riso', 'grade', 'sort', 'vhs']) if (st[k]) st[k] = st[k].slice();
   Object.assign(s, st);
   requestRender();
 }
@@ -971,6 +993,7 @@ function lookSummary(it) {
   if (it.kind === 1) return `ZrnoBoy · ${names ? names.palettes[lookState(it).gboy[0]] : ''}`;
   if (it.kind === 2) { const st = lookState(it); return `Print · ${names ? names.styles[st.riso[7]] : ''}`; }
   if (it.kind === 3) return `Grade ${lookState(it).gradeSlot + 1}`;
+  if (it.kind === 5) { const st = lookState(it); return `VHS · ${names ? `${names.vhsTapes[st.vhs[0]]}, ${names.vhsSpeeds[st.vhs[1]]}` : ''}`; }
   if (it.kind === 4) { const st = lookState(it); return `Sort · ${names ? `${names.sortDirections[st.sort[0]]}, ${names.sortKeys[st.sort[1]]}` : ''}`; }
   const st = lookState(it);
   const codes = EFFECTS.filter(([key]) => st[key]).map(([key, , code]) => code + st[key]);
@@ -1020,7 +1043,7 @@ async function changeLooks(edit, done) {
     const now = parseLooks(await looks.io.read());
     const problem = edit(now);
     if (problem) throw new Error(problem);
-    const head = now.comments.length ? now.comments : ['# Zrno looks, one per line: Name|LUT file|settings|stamp text, or Name|ZrnoBoy|..., Name|Print|..., Name|Grade|..., Name|Sort|...'];
+    const head = now.comments.length ? now.comments : ['# Zrno looks, one per line: Name|LUT file|settings|stamp text, or Name|ZrnoBoy|..., Name|Print|..., Name|Grade|..., Name|Sort|..., Name|VHS|...'];
     const text = [...head, ...now.items.map((it) => it.line)].join('\n') + '\n';
     if (text.length > 16384) throw new Error('the looks file would be over 16 KB');
     await looks.io.write(text);
@@ -1184,7 +1207,7 @@ function describeLook(look) {
   const codes = EFFECTS.filter(([key]) => look[key]).map(([key, , code]) => code + look[key]);
   if (look.stamp) codes.push('S');
   if (codes.length) text += ' · ' + codes.join(' ');
-  return look.gboy ? 'ZrnoBoy, Print or Sort (their settings are not logged)' : text;
+  return look.gboy ? 'ZrnoBoy, Print, Sort or VHS (their settings are not logged)' : text;
 }
 $('camera-look').addEventListener('click', () => {
   const shot = shots[current];

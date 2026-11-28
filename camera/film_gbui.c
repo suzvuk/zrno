@@ -14,6 +14,7 @@
 #include "film_rsui.h"
 #include "film_grui.h"
 #include "film_soui.h"
+#include "film_vhui.h"
 #include "film_lut.h"
 #include "film_menu.h"
 #include "film_queue.h"
@@ -38,12 +39,13 @@ int film_gboy_engine(void) { return engine == 1; }
 int film_riso_engine(void) { return engine == 2; }
 int film_grade_engine(void) { return engine == 3; }
 int film_sort_engine(void) { return engine == 4; }
+int film_vhs_engine(void) { return engine == 5; }
 int film_engine_alt(void) { return engine != 0; }
 /* ZrnoBoy and Print draw their own picture (memory, live task); Grade
- * is only a colour table; Sort moves the photo's own pixels after the
- * shot, under Canon's live view. */
+ * is only a colour table; Sort and VHS work on the photo after the shot,
+ * under Canon's live view. */
 static int picture_engine(void) { return engine == 1 || engine == 2; }
-static const char *const engine_names[ENGINES] = {"Film", "ZrnoBoy", "Print", "Grade", "Sort"};
+static const char *const engine_names[ENGINES] = {"Film", "ZrnoBoy", "Print", "Grade", "Sort", "VHS"};
 const char *film_gbui_engine_name(void) { return engine_names[engine]; }
 int film_gbui_engine_changed(void) { int c = changed_engine; changed_engine = 0; return c; }
 
@@ -112,6 +114,7 @@ void film_gbui_poll(void)
     if (!loaded) { loaded = 1; film_gbui_init(); }
     film_rsui_poll(engine == 2);
     film_soui_poll(engine == 4);
+    film_vhui_poll(engine == 5);
     film_grui_poll();
     if (picture_engine() && !work && !work_failed) {
         work = malloc(WORK_BYTES);
@@ -239,14 +242,17 @@ static volatile int shot_armed, shot_engine;
 const char *film_gbui_stage_text(void)
 {
     if (shot_engine == 4) return film_soui_stage_text();
+    if (shot_engine == 5) return film_vhui_stage_text();
     if (shot_engine != 2) return "Dithering in 4 shades";
     return film_rsui_stage_text();
 }
 int film_gbui_arm(unsigned seed)
 {
     shot_engine = engine;
-    /* Sort needs only its own workspace (film_soui.c), not ZrnoBoy's canvases. */
-    shot_armed = engine == 4 ? film_soui_arm(seed) : picture_engine() && work != 0 && (engine != 2 || film_rsui_arm(seed));
+    /* Sort and VHS need only their own workspace (film_soui.c,
+     * film_vhui.c), not ZrnoBoy's canvases. */
+    shot_armed = engine == 4 ? film_soui_arm(seed) : engine == 5 ? film_vhui_arm(seed) :
+                 picture_engine() && work != 0 && (engine != 2 || film_rsui_arm(seed));
     shot_set = set;
     shot_metered = 1; read_exposure(&shot_ex); shot_metered = 0;
     shot_seed = seed;
@@ -261,6 +267,7 @@ int film_gbui_render(unsigned char *frame, unsigned width, unsigned height, unsi
     film_gboy_levels lv;
     unsigned step = width >= 2400 ? 2 : 1;
     if (shot_armed && shot_engine == 4) { shot_armed = 0; return film_soui_render(frame, width, height, stride, progress); }
+    if (shot_armed && shot_engine == 5) { shot_armed = 0; return film_vhui_render(frame, width, height, stride, progress); }
     if (!shot_armed || !work) return -110;
     while (lv_busy) msleep(10);              /* a live frame in progress uses the same buffers */
     if (calibrate) { shot_armed = 0; return film_gboy_paint_chart(frame, width, height, stride, row) ? -111 : 0; }
